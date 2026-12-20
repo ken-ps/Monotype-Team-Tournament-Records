@@ -95,3 +95,4 @@ python3 -m http.server 8000 --directory dist        # then open http://localhost
 - `.github/workflows/deploy.yml`: runs the build on every push and publishes `dist/` to GitHub Pages.
 
 The site uses the Archivo typeface, bundled in `site/fonts/` under the SIL Open Font License.
+
