@@ -47,7 +47,7 @@ You can do all of this on the GitHub website.
 | To… | Edit |
 | --- | --- |
 | Link an alt to a player's main name | `data/aliases.csv`: add `alt name,main name` |
-| Add a new kind of tournament | `data/series.csv`: add a row with a short id (no `-`), a full name, and whether to show price and draft-round columns. Then add tournaments as above, e.g. `MSL-I.csv`. |
+| Add a new kind of tournament | `data/series.csv`: add a row with a short id (no `-`), a full name, whether to show price and draft-round columns, and its colour (like `#d7192a`). Then add tournaments as above, e.g. `MSL-I.csv`. |
 | Fix a result | Edit the row in that tournament's results file |
 | Change the editors, links or history on the About page | `data/about.json` |
 | Switch scoring | `data/settings.json`: `"scoring": "sheet"` keeps the original spreadsheet's formula; `"wilson"` uses the standard Wilson lower bound |
@@ -92,7 +92,9 @@ python3 -m http.server 8000 --directory dist        # then open http://localhost
 - `data/`: the only thing editors touch.
 - `scripts/build.mjs`: reads the CSVs, checks them, computes every leaderboard, and writes `dist/data.json`. No dependencies.
 - `site/`: the static front end (`index.html`, `app.js`, `style.css`). It reads `data.json` and draws the pages in the browser.
-- `.github/workflows/deploy.yml`: runs the build on every push and publishes `dist/` to GitHub Pages.
+- `.github/workflows/`: runs the build on every push and publishes `dist/` to GitHub Pages.
 
-The site uses the Archivo typeface, bundled in `site/fonts/` under the SIL Open Font License.
+The home page always features the last tournament listed in `tournaments.csv`, in its series colour, and rank movement (▲3 / ▼5) compares each table with the same table before that tournament. Visitors can switch between dark and light mode; the site starts from their device's setting and remembers their choice.
+
+The site uses the Sofia Sans and Sofia Sans Extra Condensed typefaces, bundled in `site/fonts/` under the SIL Open Font License.
 
