@@ -619,8 +619,6 @@ const pages = {
             ? "Scores run from 0 upward, and a 0–0 record scores 0."
             : "A 0–0 record scores 0. Only records without a single win score below 0: any win puts a record above 0, so even a 1–5 outscores an 0–1, while a near-even 48–49 still scores well."}</p>
           <p>Rings go to every player on the winning team of a tournament, plus anyone the editors add by hand. Rank movement compares each table with the same table before the latest tournament.</p>
-          <h2 class="d">Editors</h2>
-          <ul>${a.editors.filter((x) => x && x !== "-").map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
           <h2 class="d">History</h2>
           <ul>${a.changelog.map((x) => `<li>${esc(x)}</li>`).join("")}<li>Moved from Google Sheets to this site in December 2026</li></ul>
           <p class="note">Editors: the latest <a href="#/checks">data checks</a> list anything in the data that might need a look.</p>
