@@ -252,3 +252,9 @@ td.cmp-tie { color: var(--tx); }
   .cmp-and { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.blocks .who.multi { font-size: 22px; }
+.blocks .who.multi a { color: var(--tx); text-decoration: none; }
+.blocks .who.multi a:hover { text-decoration: underline; }
+.blocks .who.multi .more { all: unset; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.blocks .who.multi .more:focus-visible { outline: 2px solid var(--ln); outline-offset: 2px; }
+@media (max-width: 820px) { .blocks .who.multi { font-size: 18px; } }
