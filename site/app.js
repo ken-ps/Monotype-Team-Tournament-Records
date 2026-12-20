@@ -374,6 +374,7 @@ const pages = {
         <p class="crumbs" style="color:var(--gd)">${o.k <= 3 ? `Ranked ${ordinalWord(o.k)} all-time` : `Ranked #${o.k} of ${D.stats.overall.length} all-time`}</p>
         <h1 class="d" style="max-width:none">${esc(p)}</h1>
         ${alts.length ? `<p class="lede" style="margin-top:12px">Also played as ${alts.map(esc).join(", ")}</p>` : ""}
+        <p style="margin:18px 0 0"><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare with another player</a></p>
         <div class="stats">
           <div><div class="d v">${o.w}–${o.l}</div><div class="k">Record</div></div>
           <div><div class="d v">${fmtPct(o.w, o.l)}</div><div class="k">Win rate</div></div>
@@ -413,6 +414,95 @@ const pages = {
           { key: "pct", label: "Win %", num: true, cls: "sec2", get: (h) => pct(h.w, h.l), cell: (h) => fmtPct(h.w, h.l) },
         ], hist, { sortKey: "i", dir: "asc" });
       },
+    };
+  },
+
+  compare(aName, bName) {
+    const pick = (n) => (n ? NAMES.get(n.toLowerCase()) || null : null);
+    const a = pick(aName), b = pick(bName);
+    const bad = [aName && !a ? aName : null, bName && !b ? bName : null].filter(Boolean);
+    const picker = `<form class="controls" data-cmp style="margin-top:28px">
+        <label>First player<input data-p="a" list="players" value="${esc(a || aName || "")}" placeholder="Name or alt" autocomplete="off" style="width:240px"></label>
+        <button type="button" class="chip" data-swap aria-label="Swap the two players">⇄</button>
+        <label>Second player<input data-p="b" list="players" value="${esc(b || bName || "")}" placeholder="Name or alt" autocomplete="off" style="width:240px"></label>
+        <button type="submit" class="chip" aria-pressed="true">Compare</button>
+      </form>
+      ${bad.length ? `<p class="sub">No player called ${bad.map((x) => `“${esc(x)}”`).join(" or ")} has played in a recorded tournament.</p>` : ""}`;
+    const head = `<div class="wrap page-head"><h1 class="d">Compare</h1>
+      <p class="lede">Two players' careers side by side. This compares each player's own records; it doesn't show results between them.</p>${picker}`;
+    if (!a || !b) {
+      return { title: "Compare", nav: "#/compare", html: head + `<p class="note" style="margin-top:24px">Pick two players above, or use the Compare button on any player page.</p></div>`, mount: wireCompare };
+    }
+    const info = (p) => {
+      const o = D.stats.overall.find((x) => x.p === p);
+      const hist = [];
+      for (const t of D.tournaments) for (const r of t.rows) if (r[0] === p) hist.push({ t, ...rowObj(r), won: t.rings.includes(p) });
+      const best = [...hist].sort((x, y) => y.w - x.w || x.l - y.l)[0];
+      return { p, o, hist, best, rings: D.tournaments.filter((t) => t.rings.includes(p)).length };
+    };
+    const A = info(a), B = info(b);
+    // one comparison line: higher is better unless lowerBetter
+    const line = (label, va, vb, fa, fb, lowerBetter = false) => {
+      let wa = "", wb = "";
+      if (va != null && vb != null && va !== vb) {
+        const aWins = lowerBetter ? va < vb : va > vb;
+        wa = aWins ? "win" : "lose"; wb = aWins ? "lose" : "win";
+      }
+      const cell = (txt, w) => `<td class="num cmp-${w || "tie"}">${txt}</td>`;
+      return `<tr><th scope="row">${label}</th>${cell(fa, wa)}${cell(fb, wb)}</tr>`;
+    };
+    const overall = [
+      line("All-time rank", A.o.k, B.o.k, `#${A.o.k}`, `#${B.o.k}`, true),
+      line("Record", A.o.w - A.o.l, B.o.w - B.o.l, `${A.o.w}–${A.o.l}`, `${B.o.w}–${B.o.l}`),
+      line("Win rate", pct(A.o.w, A.o.l), pct(B.o.w, B.o.l), fmtPct(A.o.w, A.o.l), fmtPct(B.o.w, B.o.l)),
+      line("Games", A.o.w + A.o.l, B.o.w + B.o.l, A.o.w + A.o.l, B.o.w + B.o.l),
+      line("Tours", A.o.t, B.o.t, A.o.t, B.o.t),
+      line("Rings", A.rings, B.rings, A.rings, B.rings),
+      line("Score", A.o.s, B.o.s, fmtInt(A.o.s), fmtInt(B.o.s)),
+      line("Average price", null, null, A.o.ap == null ? "–" : fmtInt(A.o.ap), B.o.ap == null ? "–" : fmtInt(B.o.ap)),
+      `<tr><th scope="row">Best tournament</th><td class="num cmp-tie">${A.best ? `${A.best.w}–${A.best.l} in ${esc(tourName(A.best.t))}` : "–"}</td><td class="num cmp-tie">${B.best ? `${B.best.w}–${B.best.l} in ${esc(tourName(B.best.t))}` : "–"}</td></tr>`,
+    ].join("");
+    const scopeLines = (keys) => keys.map(({ key, label }) => {
+      const list = D.stats[key] || [];
+      const xa = list.find((x) => x.p === a), xb = list.find((x) => x.p === b);
+      if (!xa && !xb) return "";
+      const f = (x) => (x ? `${x.w}–${x.l} <span class="dim">· #${x.k}</span>` : '<span class="dim">Didn\u2019t play</span>');
+      return line(label, xa ? -xa.k : null, xb ? -xb.k : null, f(xa), f(xb));
+    }).join("");
+    const seriesRows = scopeLines(D.series.map((s) => ({ key: `series:${s.id}`, label: `${swatch(s.color)}${esc(s.name.replace(/^Monotype /, ""))}` })));
+    const tierRows = scopeLines(D.tiers.map((t) => ({ key: `tier:${t}`, label: esc(t) })));
+    const shared = D.tournaments.map((t) => {
+      const ra = A.hist.find((h) => h.t === t), rb = B.hist.find((h) => h.t === t);
+      return ra && rb ? { t, ra, rb } : null;
+    }).filter(Boolean);
+    const sharedRows = shared.map(({ t, ra, rb }) => `<tr>
+      <th scope="row">${swatch(colorOf(t.series))}<a href="${tourHref(t.id)}">${esc(tourName(t))}</a></th>
+      <td>${ra.team === rb.team ? "<b>Teammates</b>" : '<span class="dim">Different teams</span>'}</td>
+      <td class="num">${esc(ra.team)}${ra.won ? ' <span class="gold" style="font-weight:800">Ring</span>' : ""} <span class="d rec" style="margin-left:8px">${ra.w}–${ra.l}</span></td>
+      <td class="num">${esc(rb.team)}${rb.won ? ' <span class="gold" style="font-weight:800">Ring</span>' : ""} <span class="d rec" style="margin-left:8px">${rb.w}–${rb.l}</span></td>
+    </tr>`).join("");
+    const mates = shared.filter((x) => x.ra.team === x.rb.team).length;
+    const nameCell = (p) => `<a href="${playerHref(p)}" class="d" style="color:var(--tx);text-decoration:none;font-size:clamp(34px,5vw,64px)">${esc(p)}</a>`;
+    const table = (rows, first = "") => `<div class="table-wrap"><table class="cmp"><thead><tr><th scope="col" style="width:30%">${first}</th><th scope="col" class="num" style="width:35%">${esc(a)}</th><th scope="col" class="num" style="width:35%">${esc(b)}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return {
+      title: `${a} and ${b}`,
+      nav: "#/compare",
+      html: head + `</div>
+      <div class="wrap">
+        <div class="cmp-names"><div>${nameCell(a)}</div><div class="cmp-and d">&amp;</div><div style="text-align:right">${nameCell(b)}</div></div>
+        <section class="sec" style="margin-top:28px">${table(overall)}</section>
+        <div class="cols sec">
+          <section><h2 class="d" style="margin-bottom:14px">By series</h2>${table(seriesRows, "Series")}</section>
+          <section><h2 class="d" style="margin-bottom:14px">By tier</h2>${tierRows ? table(tierRows, "Tier") : '<p class="sub">No tier results recorded for either player.</p>'}</section>
+        </div>
+        <section class="sec">
+          <h2 class="d">Tournaments they both played</h2>
+          <p class="sub" style="margin-bottom:14px">${shared.length ? `${shared.length} tournament${shared.length > 1 ? "s" : ""}, ${mates ? `teammates in ${mates}` : "never on the same team"}.` : "They've never played in the same tournament."}</p>
+          ${shared.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">Tournament</th><th scope="col">Teams</th><th scope="col" class="num">${esc(a)}</th><th scope="col" class="num">${esc(b)}</th></tr></thead><tbody>${sharedRows}</tbody></table></div>` : ""}
+        </section>
+        <p class="note" style="margin-top:28px">Ranks are each player's place in that table. Better values are highlighted; results between the two players aren't recorded yet.</p>
+      </div>`,
+      mount: wireCompare,
     };
   },
 
@@ -515,7 +605,6 @@ const pages = {
 
   about() {
     const a = D.about;
-    const links = (list) => `<ul>${list.map((l) => `<li><a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>${l.by ? ` <span class="dim">by ${esc(l.by)}</span>` : ""}</li>`).join("")}</ul>`;
     const scoring = D.settings.scoring === "wilson"
       ? "the lower bound of the Wilson score interval at 95% confidence, multiplied by 10,000"
       : "the formula used by the original spreadsheet: a Wilson-style lower bound at 95% confidence, multiplied by 10,000. It treats every record's spread as the same, so it leans a little more on number of games than the textbook Wilson score does";
@@ -534,9 +623,6 @@ const pages = {
           <ul>${a.editors.filter((x) => x && x !== "-").map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
           <h2 class="d">History</h2>
           <ul>${a.changelog.map((x) => `<li>${esc(x)}</li>`).join("")}<li>Moved from Google Sheets to this site in December 2026</li></ul>
-          <h2 class="d">Past spreadsheets</h2>${links(a.pastSheets)}
-          <h2 class="d">Type usage spreadsheets</h2>${links(a.usageSheets)}
-          <h2 class="d">Replay threads</h2>${links(a.replays)}
           <p class="note">Editors: the latest <a href="#/checks">data checks</a> list anything in the data that might need a look.</p>
         </div>
       </div>`,
@@ -555,6 +641,19 @@ const pages = {
     };
   },
 };
+
+function wireCompare(root) {
+  const form = root.querySelector("[data-cmp]");
+  if (!form) return;
+  const ia = form.querySelector('[data-p="a"]'), ib = form.querySelector('[data-p="b"]');
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const va = ia.value.trim(), vb = ib.value.trim();
+    const canon = (v) => (v ? NAMES.get(v.toLowerCase()) || v : "");
+    location.hash = `#/compare/${encodeURIComponent(canon(va))}/${encodeURIComponent(canon(vb))}`;
+  });
+  form.querySelector("[data-swap]").addEventListener("click", () => { const t = ia.value; ia.value = ib.value; ib.value = t; });
+}
 
 function leaderboardPage(seriesId) {
   const s = seriesId ? seriesOf(seriesId) : null;
@@ -601,7 +700,7 @@ function notFound(msg) {
 // ---------- router ----------
 function route() {
   const raw = location.hash.replace(/^#\/?/, "").split("#")[0];
-  const [kind, arg] = raw.split("/").map((s) => decodeURIComponent(s));
+  const [kind, arg, arg2] = raw.split("/").map((s) => decodeURIComponent(s));
   const page =
     !kind ? pages.home()
     : kind === "all-time" ? pages.alltime()
@@ -611,6 +710,7 @@ function route() {
     : kind === "tiers" ? pages.tiers()
     : kind === "tier" ? pages.tier(arg)
     : kind === "player" ? pages.player(arg || "")
+    : kind === "compare" ? pages.compare(arg, arg2)
     : kind === "champions" ? pages.champions()
     : kind === "about" ? pages.about()
     : kind === "checks" ? pages.checks()
@@ -637,6 +737,7 @@ fetch("data.json")
       ...D.series.map((s) => [seriesHref(s.id), s.id]),
       ["#/tiers", "Tiers"],
       ["#/champions", "Champions"],
+      ["#/compare", "Compare"],
       ["#/about", "About"],
     ].map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join("");
     const names = [...D.stats.overall.map((x) => x.p), ...Object.values(D.alts).flat()].sort(byName);
