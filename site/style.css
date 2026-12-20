@@ -49,14 +49,14 @@ main:focus { outline: none; }
 
 /* ---------- header ---------- */
 .top { position: relative; z-index: 2; }
-.top-inner { max-width: 1240px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+.top-inner { max-width: 1240px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .brand { color: var(--tx); text-decoration: none; font-size: 32px; }
-#nav { display: flex; flex-wrap: wrap; gap: 4px 22px; flex: 1; font-size: 16px; }
+#nav { display: flex; flex-wrap: wrap; gap: 4px 20px; flex: 1; font-size: 16px; }
 #nav a { color: var(--nv); text-decoration: none; font-weight: 600; padding: 4px 0; }
 #nav a:hover, #nav a[aria-current="page"] { color: var(--tx); }
 #nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 currentColor; }
 .tools { display: flex; gap: 8px; align-items: center; }
-#search { display: flex; align-items: center; gap: 8px; background: var(--in); border-radius: 4px; padding: 0 12px; height: 44px; width: 240px; }
+#search { display: flex; align-items: center; gap: 8px; background: var(--in); border-radius: 4px; padding: 0 12px; height: 44px; width: 200px; }
 #search svg { flex: none; stroke: var(--nv); }
 #q { all: unset; color: var(--tx); font-size: 15px; width: 100%; }
 #q::placeholder { color: var(--mu); }
