@@ -1,6 +1,6 @@
 # Monotype Team Tour Records
 
-Records, rankings and player histories for Smogon monotype team tours: MPL, MWP and WCoP. This replaces the "Monotype Team Tour Records Compiler" Google Sheet.
+Records, rankings and player histories for Smogon monotype team tours: MPL, MWP, WCoP and MCL. This replaces the "Monotype Team Tour Records Compiler" Google Sheet.
 
 All data lives in plain CSV files in `data/`. Every change to `main` rebuilds the site automatically, and no formulas need copying. If a file has a mistake, the update stops and tells you what's wrong, and the live site stays as it was.
 
