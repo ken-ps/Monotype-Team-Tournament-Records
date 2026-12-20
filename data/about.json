@@ -1,0 +1,133 @@
+{
+  "info": [
+    "These records were started and are maintained by Ticken. If you have questions or spot an error, contact Ticken on Discord (Luretad).",
+    "Ideas for MPL, MWP and WCoP statistics are welcome, at the discretion of the current editors.",
+    "This site records and organises stats only. For head-to-head results, see the replay threads and past spreadsheets below."
+  ],
+  "editors": [
+    "Ticken (Creator)",
+    "Rio Vidal (Main Editor)",
+    "ken (Main Editor)",
+    "torkool"
+  ],
+  "pastSheets": [
+    {
+      "label": "MPL I",
+      "url": "https://docs.google.com/spreadsheets/d/1ozfM-vZ_vwTOxdJ2UQlGFwncBf4c1Q5-SfnrZMl5F8Q/edit#gid=319478891",
+      "by": "Ticken"
+    },
+    {
+      "label": "MPL II",
+      "url": "https://docs.google.com/spreadsheets/d/1e249rnWzisWPAZxu7eu4rXoLUB4BwaFOBhOygyAci3M/edit#gid=1273017377",
+      "by": "Ticken"
+    },
+    {
+      "label": "MPL III",
+      "url": "https://docs.google.com/spreadsheets/d/1yD5ofFtDyFosAQcb749n9jdF6IiNzZURGh8xgebyv5Q/edit#gid=431329462",
+      "by": "Eien"
+    },
+    {
+      "label": "MPL IV",
+      "url": "https://docs.google.com/spreadsheets/d/19uvWTGjwr_u3HCI2S8b-GfXHRiRjfgieJG3br-2ZTDU/edit#gid=0",
+      "by": "Ticken"
+    },
+    {
+      "label": "MPL V",
+      "url": "https://docs.google.com/spreadsheets/d/1aFEBGPtq6c3mfg7-sXoPH-7xvqtP6YR4Q9SbdZHOVw0/edit?usp=sharing",
+      "by": "Ticken"
+    },
+    {
+      "label": "MPL VI",
+      "url": "https://docs.google.com/spreadsheets/d/1-dkhH0bAop37RDAgEZ17I4um_UdCjz2Zy5Q--y4qWR8/edit#gid=2145097083",
+      "by": "Ticken"
+    },
+    {
+      "label": "MWP I",
+      "url": "https://docs.google.com/spreadsheets/d/1LtIbcjzXYRO7EQFe7xDL8qynr5R8Z25avhoFQtDyZPg/edit#gid=0",
+      "by": "torkool"
+    },
+    {
+      "label": "MWP II",
+      "url": "https://docs.google.com/spreadsheets/d/10LSdvE2hB8yV7HMTafQD10UkFnEYv6DKNqSyGRRGhlg/edit#gid=716362011",
+      "by": "Ticken"
+    },
+    {
+      "label": "WCoP I",
+      "url": "https://docs.google.com/spreadsheets/d/1kXzX_08qFgHTBs7zz_hzdIs2uyry7QoQyH-t2QndZz4/edit?ts=5c7c1d07#gid=716362011",
+      "by": "Ticken"
+    }
+  ],
+  "usageSheets": [
+    {
+      "label": "MPL III",
+      "url": "https://docs.google.com/spreadsheets/d/1znYa9vznT9liGOSLaYdnMCodK6gUcPMNAQ239hHPQoE/pubhtml",
+      "by": "torkool"
+    },
+    {
+      "label": "MPL IV",
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR0994q5Ej3qivFaF751byx-itHK4l6lpobYXpPMMBkw1TQsWfIFcdI6loj5xrXA7JKGnQ7KqUnwLRA/pubhtml#",
+      "by": "torkool"
+    },
+    {
+      "label": "MPL V",
+      "url": "https://docs.google.com/spreadsheets/d/19xvS8EKZ4eXysGkZOAxBZ7gB-pFbxWxvni5moMlMxYU/edit?usp=sharing",
+      "by": "torkool"
+    },
+    {
+      "label": "MWP I",
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUICnWnkXIwzZ5NrTca7d2Akw7jJeYAvVkHcLzQ45AzxFP4DeT7mVOBrhHVmT1RUfKfBjihijsB-L_/pubhtml#",
+      "by": "torkool"
+    },
+    {
+      "label": "MWP II",
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSgxbfXqTfHjQrhPrDoGuQSx9KZOErG5F0b5MMb9pjrAVz0nCaxXDPdwxPFKewHZBa08oHj3_15pS-9/pubhtml",
+      "by": "torkool"
+    },
+    {
+      "label": "WCoP I",
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR3mFhmJIDQRJEceBssTF9NXXfB3LWS8h9GQqIWaJdw71m4vaQyhmwB3_FxL6Sd3Sl7DwRezQ3nZdFN/pubhtml#",
+      "by": "torkool"
+    }
+  ],
+  "replays": [
+    {
+      "label": "MPL II",
+      "url": "https://www.smogon.com/forums/threads/monotype-premier-league-ii-rules-standings-replays.3565495/"
+    },
+    {
+      "label": "MPL III",
+      "url": "https://www.smogon.com/forums/threads/monotype-premier-league-iii-standings-and-replays.3600816/"
+    },
+    {
+      "label": "MPL IV",
+      "url": "https://www.smogon.com/forums/threads/mpl-iv-standings-and-replays.3635636/"
+    },
+    {
+      "label": "MWP I",
+      "url": "https://www.smogon.com/forums/threads/monotype-winter-premier-standings-and-replays.3622380/"
+    },
+    {
+      "label": "MWP II",
+      "url": "https://www.smogon.com/forums/threads/monotype-winter-premier-ii-standings-and-replays.3644571/"
+    },
+    {
+      "label": "WCoP I",
+      "url": "https://www.smogon.com/forums/threads/monotype-wcop-standings-and-replays.3647842/"
+    }
+  ],
+  "changelog": [
+    "Version 1 Completed on 12/19/2020",
+    "MWP III was added to Overall Totals on 1/17/2021",
+    "All hidden rows were removed on 1/21/2021",
+    "Added missing players on MWP Overall on 1/29/2021",
+    "Color change 2/11/2021",
+    "Automatically changes for World Cup II records on 3/11/2021",
+    "Recolored for US West 5/1/2021",
+    "MPL VII is added to Overall Totals & MPL Overall on 8/7/2021",
+    "MPL VII, MPL VIII, and MWC III were added 7/4/2023",
+    "MWP V, CAP were added 11/18/2023",
+    "MPL X and MWP VI added 26Jan2025",
+    "MPL XI and MWP VII added 7Feb2026",
+    "MPL XII added 22Jul2026"
+  ]
+}

@@ -1,0 +1,330 @@
+// Builds the site: reads data/, checks it, computes all stats, writes dist/.
+// No dependencies. Run: node scripts/build.mjs
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DATA = path.join(ROOT, "data");
+const DIST = path.join(ROOT, "dist");
+
+const errors = [];
+const warnings = [];
+const err = (file, msg) => errors.push(`${file}: ${msg}`);
+const warn = (file, msg) => warnings.push(`${file}: ${msg}`);
+
+// ---------- CSV ----------
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = "", q = false;
+  text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else q = false;
+      } else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((v) => v.trim() !== ""));
+}
+
+function readTable(rel, required) {
+  const file = path.join(DATA, rel);
+  const rows = parseCSV(fs.readFileSync(file, "utf8"));
+  if (!rows.length) { err(rel, "file is empty"); return []; }
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  for (const col of required) if (!header.includes(col)) err(rel, `missing column "${col}" in the first row`);
+  return rows.slice(1).map((r, i) => {
+    const o = { _line: i + 2 };
+    header.forEach((h, j) => (o[h] = (r[j] ?? "").trim()));
+    return o;
+  });
+}
+
+const isInt = (v) => /^\d+$/.test(v);
+const isNum = (v) => v === "" || /^\d+(\.\d+)?$/.test(v);
+const yes = (v) => /^(yes|y|true|1)$/i.test(v);
+const listFiles = (dir) =>
+  fs.existsSync(path.join(DATA, dir))
+    ? fs.readdirSync(path.join(DATA, dir)).filter((f) => f.toLowerCase().endsWith(".csv")).sort()
+    : [];
+
+// ---------- settings, series, tiers ----------
+const settings = JSON.parse(fs.readFileSync(path.join(DATA, "settings.json"), "utf8"));
+
+const series = readTable("series.csv", ["id", "name"]).map((s) => ({
+  id: s.id, name: s.name, showPrice: yes(s.show_price), showRound: yes(s.show_round),
+}));
+const seriesIds = new Set(series.map((s) => s.id));
+for (const s of series) if (s.id.includes("-")) err("series.csv", `series id "${s.id}" can't contain "-"`);
+
+const tierNames = readTable("tiers.csv", ["tier"]).map((t) => t.tier);
+const tierLookup = new Map(tierNames.map((t) => [t.toLowerCase(), t]));
+
+// ---------- names ----------
+const aliasRows = readTable("aliases.csv", ["name", "main"]);
+const aliasToMain = new Map();
+for (const a of aliasRows) {
+  if (!a.name || !a.main) { err("aliases.csv", `line ${a._line} needs both a name and a main`); continue; }
+  const k = a.name.toLowerCase();
+  if (aliasToMain.has(k) && aliasToMain.get(k) !== a.main)
+    err("aliases.csv", `"${a.name}" is listed as an alt of both "${aliasToMain.get(k)}" and "${a.main}"`);
+  aliasToMain.set(k, a.main);
+}
+// mains are case-insensitive too; the main's own spelling wins
+const mainSpelling = new Map();
+for (const m of new Set(aliasRows.map((a) => a.main))) mainSpelling.set(m.toLowerCase(), m);
+
+const spellings = new Map(); // lower -> Map(spelling -> count)
+function noteSpelling(name) {
+  const k = name.toLowerCase();
+  if (!spellings.has(k)) spellings.set(k, new Map());
+  const m = spellings.get(k);
+  m.set(name, (m.get(name) || 0) + 1);
+}
+function resolve(name) {
+  const k = name.toLowerCase();
+  if (aliasToMain.has(k)) return aliasToMain.get(k);
+  if (mainSpelling.has(k)) return mainSpelling.get(k);
+  const m = spellings.get(k);
+  if (!m) return name;
+  return [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]; // most-used spelling
+}
+
+// ---------- tournaments ----------
+const tourIndex = readTable("tournaments.csv", ["id", "series", "edition"]);
+const resultFiles = listFiles("results").map((f) => f.replace(/\.csv$/i, ""));
+const resultSet = new Set(resultFiles);
+const indexIds = new Set();
+
+const tours = [];
+for (const t of tourIndex) {
+  if (indexIds.has(t.id)) { err("tournaments.csv", `"${t.id}" is listed twice`); continue; }
+  indexIds.add(t.id);
+  if (!seriesIds.has(t.series)) err("tournaments.csv", `line ${t._line}: series "${t.series}" isn't in series.csv`);
+  if (t.id !== `${t.series}-${t.edition}`) warn("tournaments.csv", `id "${t.id}" doesn't match series-edition "${t.series}-${t.edition}"`);
+  if (!resultSet.has(t.id)) { warn("tournaments.csv", `no results file data/results/${t.id}.csv yet, so "${t.id}" is skipped`); continue; }
+  tours.push({ id: t.id, series: t.series, edition: t.edition, winner: t.winner || "", extras: t.extra_ring_holders || "", notes: t.notes || "" });
+}
+for (const id of resultFiles) {
+  if (indexIds.has(id)) continue;
+  const dash = id.indexOf("-");
+  const s = dash > 0 ? id.slice(0, dash) : id;
+  if (!seriesIds.has(s)) {
+    err(`results/${id}.csv`, `file name should start with a series id from series.csv (${[...seriesIds].join(", ")}) then "-", e.g. MPL-XIII.csv`);
+    continue;
+  }
+  warn(`results/${id}.csv`, `not in tournaments.csv yet; added at the end. Add a row there to set its order and winner.`);
+  tours.push({ id, series: s, edition: id.slice(dash + 1), winner: "", extras: "", notes: "" });
+}
+
+// read results (two passes: collect spellings, then resolve)
+const rawResults = new Map();
+for (const t of tours) {
+  const rel = `results/${t.id}.csv`;
+  const rows = readTable(rel, ["player", "team", "wins", "losses"]);
+  for (const r of rows) {
+    if (!r.player) { err(rel, `line ${r._line} has no player name`); continue; }
+    if (!isInt(r.wins) || !isInt(r.losses)) err(rel, `line ${r._line} (${r.player}): wins and losses must be whole numbers`);
+    if (!isNum(r.price || "")) err(rel, `line ${r._line} (${r.player}): price must be a number or blank`);
+    if (!isNum(r.round || "")) err(rel, `line ${r._line} (${r.player}): round must be a number or blank`);
+    if (!r.team) warn(rel, `line ${r._line} (${r.player}) has no team`);
+    noteSpelling(r.player);
+  }
+  rawResults.set(t.id, rows.filter((r) => r.player));
+}
+
+for (const t of tours) {
+  const rel = `results/${t.id}.csv`;
+  const seen = new Map();
+  t.rows = [];
+  for (const r of rawResults.get(t.id)) {
+    const main = resolve(r.player);
+    if (seen.has(main)) err(rel, `"${r.player}" (line ${r._line}) is the same player as "${seen.get(main)}"; each player should appear once per tournament`);
+    seen.set(main, r.player);
+    t.rows.push({
+      player: main, entered: r.player, team: r.team,
+      price: r.price === "" ? null : Number(r.price),
+      round: r.round === "" ? null : Number(r.round),
+      w: Number(r.wins) || 0, l: Number(r.losses) || 0,
+    });
+  }
+  const teams = new Map();
+  for (const r of t.rows) {
+    const tm = teams.get(r.team) || { name: r.team, w: 0, l: 0, n: 0 };
+    tm.w += r.w; tm.l += r.l; tm.n++;
+    teams.set(r.team, tm);
+  }
+  t.teams = [...teams.values()].sort((a, b) => b.w - a.w || a.l - b.l || a.name.localeCompare(b.name));
+  if (t.winner && !teams.has(t.winner)) warn("tournaments.csv", `${t.id}: winner "${t.winner}" doesn't match any team in its results file`);
+  if (!t.winner) warn("tournaments.csv", `${t.id}: no winner set, so nobody gets a ring for it yet`);
+  t.ringHolders = t.winner ? t.rows.filter((r) => r.team === t.winner).map((r) => r.player) : [];
+  for (const x of t.extras.split(";").map((s) => s.trim()).filter(Boolean)) {
+    const m = resolve(x);
+    if (!spellings.has(x.toLowerCase()) && !aliasToMain.has(x.toLowerCase())) warn("tournaments.csv", `${t.id}: extra ring holder "${x}" hasn't played in any tournament`);
+    t.ringHolders.push(m);
+  }
+}
+
+// ---------- tiers ----------
+const tourById = new Map(tours.map((t) => [t.id, t]));
+const tierResults = [];
+// players confirmed to have tier games in a tournament without a row in its results file
+const tierOnly = new Set(
+  fs.existsSync(path.join(DATA, "tier-only-players.csv"))
+    ? readTable("tier-only-players.csv", ["tournament", "player"]).map((r) => `${r.tournament}|${resolve(r.player)}`)
+    : []
+);
+for (const f of listFiles("tiers")) {
+  const id = f.replace(/\.csv$/i, "");
+  const rel = `tiers/${f}`;
+  const t = tourById.get(id);
+  if (!t) { warn(rel, `"${id}" doesn't match a tournament, so this file is ignored`); continue; }
+  t.hasTiers = true;
+  const players = new Set(t.rows.map((r) => r.player));
+  for (const r of readTable(rel, ["player", "tier", "wins", "losses"])) {
+    if (!r.player) { err(rel, `line ${r._line} has no player name`); continue; }
+    const tier = tierLookup.get(r.tier.toLowerCase());
+    if (!tier) { err(rel, `line ${r._line}: tier "${r.tier}" isn't in tiers.csv (add it there if it's new)`); continue; }
+    if (!isInt(r.wins) || !isInt(r.losses)) { err(rel, `line ${r._line} (${r.player}): wins and losses must be whole numbers`); continue; }
+    const main = resolve(r.player);
+    if (!players.has(main) && !tierOnly.has(`${id}|${main}`)) warn(rel, `line ${r._line}: "${r.player}" isn't in results/${id}.csv. If that's right, add "${id},${r.player}" to tier-only-players.csv`);
+    tierResults.push([id, main, tier, Number(r.wins), Number(r.losses)]);
+  }
+}
+
+// ---------- possible duplicate players ----------
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const ignorePairs = new Set(
+  fs.existsSync(path.join(DATA, "not-duplicates.csv"))
+    ? readTable("not-duplicates.csv", ["name_a", "name_b"]).map((r) => [r.name_a, r.name_b].map((s) => s.toLowerCase()).sort().join("|"))
+    : []
+);
+const allMains = [...new Set(tours.flatMap((t) => t.rows.map((r) => r.player)))];
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const dupes = [];
+for (let i = 0; i < allMains.length; i++)
+  for (let j = i + 1; j < allMains.length; j++) {
+    const a = norm(allMains[i]), b = norm(allMains[j]);
+    if (!a || !b) continue;
+    const close = a === b || (Math.min(a.length, b.length) >= 6 && lev(a, b) === 1);
+    if (close && !ignorePairs.has([allMains[i], allMains[j]].map((s) => s.toLowerCase()).sort().join("|")))
+      dupes.push([allMains[i], allMains[j]]);
+  }
+for (const [a, b] of dupes)
+  warn("names", `"${a}" and "${b}" look alike. If they're the same person, add one as an alt in aliases.csv; if not, add them to not-duplicates.csv`);
+
+// ---------- stats ----------
+const Z = 1.96, Z2 = Z * Z;
+function score(w, l) {
+  const n = w + l;
+  if (!n) return 0;
+  // "sheet" reproduces the original spreadsheet formula exactly; "wilson" is the textbook lower bound.
+  const spread = settings.scoring === "wilson" ? Math.sqrt((w * l) / n + Z2 / 4) : Math.sqrt(1 + Z2 / 4);
+  return (10000 * ((w + Z2 / 2) / n - (Z * spread) / n)) / (1 + Z2 / n);
+}
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const round2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
+
+function scopeStats(entries, ringsOf) {
+  const by = new Map();
+  for (const e of entries) {
+    const s = by.get(e.player) || { player: e.player, w: 0, l: 0, tours: 0, prices: [], rounds: [] };
+    s.w += e.w; s.l += e.l; s.tours += 1;
+    if (e.price != null && e.price > 0) s.prices.push(e.price);
+    if (e.round != null && e.round > 0) s.rounds.push(e.round);
+    by.set(e.player, s);
+  }
+  const list = [...by.values()].map((s) => ({
+    p: s.player, w: s.w, l: s.l, t: s.tours,
+    ap: round2(mean(s.prices)), ar: round2(mean(s.rounds)),
+    r: ringsOf ? ringsOf(s.player) : 0,
+    s: round2(score(s.w, s.l)),
+  }));
+  list.sort((a, b) => b.s - a.s || a.p.toLowerCase().localeCompare(b.p.toLowerCase()));
+  list.forEach((x, i) => (x.k = i > 0 && x.s === list[i - 1].s ? list[i - 1].k : i + 1));
+  return list;
+}
+const ringMap = (ts) => {
+  const c = new Map();
+  for (const t of ts) for (const p of t.ringHolders) c.set(p, (c.get(p) || 0) + 1);
+  return c;
+};
+const ringCounter = (ts) => { const c = ringMap(ts); return (p) => c.get(p) || 0; };
+// ring holders can include people who didn't play that series, so rings get their own list
+const ringList = (ts) => [...ringMap(ts)].sort((a, b) => b[1] - a[1] || a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
+const rings = { overall: ringList(tours) };
+
+const stats = { overall: scopeStats(tours.flatMap((t) => t.rows), ringCounter(tours)) };
+for (const s of series) {
+  const ts = tours.filter((t) => t.series === s.id);
+  stats[`series:${s.id}`] = scopeStats(ts.flatMap((t) => t.rows), ringCounter(ts));
+  rings[`series:${s.id}`] = ringList(ts);
+}
+for (const tier of tierNames) {
+  const rows = tierResults.filter((r) => r[2] === tier).map(([, player, , w, l]) => ({ player, w, l }));
+  stats[`tier:${tier}`] = scopeStats(rows, null);
+}
+
+const alts = {};
+for (const [k, main] of aliasToMain) {
+  const spelled = aliasRows.find((a) => a.name.toLowerCase() === k).name;
+  (alts[main] ||= []).push(spelled);
+}
+
+const extra = {};
+if (fs.existsSync(path.join(DATA, "extra/hidden-type-usage.csv")))
+  extra.hiddenTypeUsage = readTable("extra/hidden-type-usage.csv", ["pokemon", "usage", "win_rate"]).map((r) => [r.pokemon, Number(r.usage), Number(r.win_rate)]);
+
+// ---------- output ----------
+const out = {
+  generated: new Date().toISOString(),
+  settings,
+  series,
+  tiers: tierNames,
+  tournaments: tours.map((t) => ({
+    id: t.id, series: t.series, edition: t.edition, winner: t.winner, notes: t.notes,
+    hasTiers: !!t.hasTiers, rings: t.ringHolders, teams: t.teams,
+    rows: t.rows.map((r) => [r.player, r.team, r.price, r.round, r.w, r.l, r.entered === r.player ? 0 : r.entered]),
+  })),
+  tierResults,
+  stats,
+  rings,
+  alts,
+  extra,
+  about: JSON.parse(fs.readFileSync(path.join(DATA, "about.json"), "utf8")),
+  checks: warnings,
+};
+
+console.log(`${tours.length} tournaments, ${allMains.length} players, ${tierResults.length} tier results`);
+if (warnings.length) console.log(`\n${warnings.length} warning(s):\n  - ${warnings.join("\n  - ")}`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const md = [`## Data check`, `${tours.length} tournaments, ${allMains.length} players.`, ""];
+  if (errors.length) md.push(`### ${errors.length} error(s) — the site was not updated`, ...errors.map((e) => `- ${e}`), "");
+  if (warnings.length) md.push(`### ${warnings.length} warning(s)`, ...warnings.map((e) => `- ${e}`));
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
+}
+if (errors.length) {
+  console.error(`\n${errors.length} error(s), site not built:\n  - ${errors.join("\n  - ")}`);
+  process.exit(1);
+}
+
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.cpSync(path.join(ROOT, "site"), DIST, { recursive: true });
+fs.writeFileSync(path.join(DIST, "data.json"), JSON.stringify(out));
+console.log(`\nBuilt dist/ (${(fs.statSync(path.join(DIST, "data.json")).size / 1024).toFixed(0)} KB of data)`);
