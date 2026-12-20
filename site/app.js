@@ -336,7 +336,9 @@ const pages = {
         <div class="prose">
           ${a.info.filter((x) => x && x !== "-").map((x) => `<p>${esc(x)}</p>`).join("")}
           <h2>How the score works</h2>
-          <p>Win rate alone flatters short runs: a 3–0 record isn't better than 57–24. The score is ${scoring}. A 0–0 record scores 0, and losing records can go below 0.</p>
+          <p>Win rate alone flatters short runs: a 3–0 record isn't better than 57–24. The score is ${scoring}. ${D.settings.scoring === "wilson"
+            ? "Scores run from 0 upward, and a 0–0 record scores 0."
+            : "A 0–0 record scores 0. Only records without a single win score below 0: any win puts a record above 0, so even a 1–5 outscores an 0–1, while a near-even 48–49 still scores well."}</p>
           <p>Rings go to every player on the winning team of a tournament, plus anyone the editors add by hand.</p>
           <h2>Editors</h2>
           <ul>${a.editors.filter((x) => x && x !== "-").map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
