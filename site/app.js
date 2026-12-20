@@ -375,6 +375,9 @@ const pages = {
     }).filter(Boolean).sort((a, b) => b.x.w + b.x.l - (a.x.w + a.x.l));
     const anyPrice = hist.some((h) => h.price != null), anyRound = hist.some((h) => h.round != null);
     const alts = D.alts[p] || [];
+    // tournaments they managed without playing still belong in their history
+    const histAll = [...hist, ...managed.filter((m) => !hist.some((h) => h.t === m.t)).map((m) => ({ t: m.t, team: m.team, won: m.won, mgrOnly: true, w: null, l: null, price: null, round: null }))]
+      .sort((a, b) => D.tournaments.indexOf(a.t) - D.tournaments.indexOf(b.t));
     const bars = hist.map((h) => {
       const height = Math.max(6, Math.round(pct(h.w, h.l) * 1.7));
       return `<a class="bar-col" href="${tourHref(h.t.id)}" title="${esc(tourName(h.t))}: ${esc(h.team)}, ${h.w}–${h.l}"><span class="bar-rec${h.won ? " won" : ""}">${h.w}–${h.l}</span><span class="bar${h.won ? " won" : ""}" style="height:${height}px;background:${colorOf(h.t.series)}"></span></a>`;
@@ -424,9 +427,9 @@ const pages = {
           { key: "team", label: "Team", get: (h) => h.team, desc: false, cell: (h) => esc(h.team) + (mgrsOf(h.t, h.team).includes(p) ? mgrTag : "") + (h.won ? ' <span class="gold" style="font-weight:800;margin-left:6px">Ring</span>' : "") },
           ...(anyRound ? [{ key: "round", label: "Round", num: true, cls: "sec2", get: (h) => h.round, desc: false, cell: (h) => h.round ?? "" }] : []),
           ...(anyPrice ? [{ key: "price", label: "Price", num: true, cls: "sec2", get: (h) => h.price, cell: (h) => fmtInt(h.price) }] : []),
-          { key: "w", label: "Record", num: true, get: (h) => h.w * 1000 - h.l, cell: (h) => `<span class="d rec">${h.w}–${h.l}</span>` },
-          { key: "pct", label: "Win %", num: true, cls: "sec2", get: (h) => pct(h.w, h.l), cell: (h) => fmtPct(h.w, h.l) },
-        ], hist, { sortKey: "i", dir: "asc" });
+          { key: "w", label: "Record", num: true, get: (h) => (h.mgrOnly ? -1e9 : h.w * 1000 - h.l), cell: (h) => (h.mgrOnly ? '<span class="dim">Didn\'t play</span>' : `<span class="d rec">${h.w}–${h.l}</span>`) },
+          { key: "pct", label: "Win %", num: true, cls: "sec2", get: (h) => (h.mgrOnly ? -1 : pct(h.w, h.l)), cell: (h) => (h.mgrOnly ? "" : fmtPct(h.w, h.l)) },
+        ], histAll, { sortKey: "i", dir: "asc" });
       },
     };
   },
