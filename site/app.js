@@ -512,7 +512,7 @@ const pages = {
     const walls = D.series.map((s) => {
       const ts = D.tournaments.filter((t) => t.series === s.id);
       return `<section class="sec" style="margin-top:44px">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">${swatch(s.color).replace("12px;height:12px", "16px;height:16px")}<h2 class="d" style="font-size:40px">${esc(s.name)}</h2><span class="dim" style="font-size:15px">${ts.length} editions</span></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">${swatch(s.color).replace("12px;height:12px", "16px;height:16px")}<h2 class="d" style="font-size:40px">${esc(s.name)}</h2><span class="dim" style="font-size:15px">${ts.length} ${ts.length === 1 ? "edition" : "editions"}</span></div>
         <div class="wall">${ts.map((t) => {
           const n = (wins.get(t.winner) || []).length;
           return `<a class="pen" href="${tourHref(t.id)}"><span class="flag${t.id === D.latest ? " latest" : ""}" style="background:${s.color}"><span class="d">${esc(t.edition)}</span></span><span class="tm">${esc(t.winner || "Not recorded")}</span>${n > 1 ? `<span class="x">×${n} titles</span>` : ""}${t.id === D.latest ? '<span class="x">Latest</span>' : ""}</a>`;
@@ -692,7 +692,7 @@ function leaderboardPage(seriesId) {
     html: `<div class="wrap page-head">
       ${s ? `<p class="crumbs"><span class="swatch" style="background:${s.color};width:16px;height:16px"></span>${esc(s.id)}</p>` : ""}
       <h1 class="d" style="max-width:none">${s ? esc(s.name.replace(/^Monotype /, "")) : "All-time leaderboard"}</h1>
-      <p class="lede">${rows.length} players across ${ts.length} ${s ? "editions" : "team tours"}, ranked by score: win rate, adjusted so a long record counts for more than a short hot streak.</p>
+      <p class="lede">${rows.length} players across ${ts.length} ${s ? (ts.length === 1 ? "edition" : "editions") : "team tours"}, ranked by score: win rate, adjusted so a long record counts for more than a short hot streak.</p>
       ${s ? `<div class="chips" style="margin-top:24px" aria-label="Editions">${ts.map((t) => `<a class="chip" href="${tourHref(t.id)}">${esc(t.edition)}</a>`).join("")}</div>` : ""}
       ${blocks}
       ${filterControls(seriesChips(s && s.id, (id) => (id ? seriesHref(id) : "#/all-time")))}
