@@ -545,6 +545,20 @@ const pages = {
       const b2b = same && idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
       return `<div class="callout" style="background:${colorOf(ts[0].series)}"><div><p class="d big">${esc(team)} ×${ts.length}</p><p>${b2b && ts.length === 2 ? "Back-to-back in " : ""}${listJoin(ts.map((t) => esc(tourName(t))))}.</p></div></div>`;
     }).join("");
+    // winningest managers: titles first, then combined team win rate, then teams managed
+    const mstat = new Map();
+    for (const t of D.tournaments) for (const [team, ms] of Object.entries(t.managers || {})) {
+      const rec = t.teams.find((x) => x.name === team);
+      for (const m of ms) {
+        const x = mstat.get(m) || { p: m, titles: [], n: 0, w: 0, l: 0 };
+        x.n++; x.w += rec.w; x.l += rec.l;
+        if (team === t.winner) x.titles.push(t);
+        mstat.set(m, x);
+      }
+    }
+    const mgrs = [...mstat.values()];
+    const MIN_TEAMS = 4;
+    const titleChips = (x) => x.titles.map((t) => `<a class="tchip" href="${tourHref(t.id)}" style="background:${colorOf(t.series)}">${esc(tourName(t))}</a>`).join("");
     return {
       title: "Champions",
       html: `<div class="wrap page-head">
@@ -559,7 +573,49 @@ const pages = {
           </section>
           ${repeats.length ? `<section class="narrow" style="display:flex;flex-direction:column;gap:18px"><h2 class="d" style="font-size:56px">Repeat champions</h2>${callouts}</section>` : ""}
         </div>
+        ${mgrs.length ? `<section class="sec" style="margin-top:72px">
+          <div class="sec-head"><h2 class="d" style="font-size:56px">Winningest managers</h2>
+            <div class="chips" role="group" aria-label="Sort managers by"><button type="button" class="chip" data-mview="titles" aria-pressed="true">Most titles</button><button type="button" class="chip" data-mview="record" aria-pressed="false">Best record</button></div>
+          </div>
+          <p class="sub" data-mnote style="margin-bottom:14px"></p>
+          <div data-t="mgrs"></div>
+        </section>` : ""}
       </div>`,
+      mount(root) {
+        const host = root.querySelector('[data-t="mgrs"]');
+        if (!host) return;
+        const note = root.querySelector("[data-mnote]");
+        const recCell = (x) => `<span class="d rec">${x.w}–${x.l}</span>`;
+        const show = (view) => {
+          root.querySelectorAll("[data-mview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mview === view)));
+          try { localStorage.setItem("mgrView", view); } catch (e) {}
+          if (view === "record") {
+            const rows = mgrs.filter((x) => x.n >= MIN_TEAMS).sort((a, b) => pct(b.w, b.l) - pct(a.w, a.l) || b.n - a.n || b.titles.length - a.titles.length || byName(a.p, b.p));
+            note.textContent = `Managers with ${MIN_TEAMS} or more teams, by their teams' combined win rate.`;
+            sortableTable(host, [
+              { key: "pct", label: "Win %", num: true, get: (x) => pct(x.w, x.l), cell: (x) => `<span class="d big-num">${fmtPct(x.w, x.l)}</span>` },
+              { key: "p", label: "Manager", cls: "player", rowHeader: true, get: (x) => x.p, desc: false, cell: (x) => pLink(x.p) },
+              { key: "w", label: "Team record", num: true, get: (x) => x.w * 1000 - x.l, cell: recCell },
+              { key: "n", label: "Teams", num: true, get: (x) => x.n, cell: (x) => x.n },
+              { key: "t", label: "Titles", num: true, cls: "sec2", get: (x) => x.titles.length, cell: (x) => (x.titles.length ? `<b class="gold">${x.titles.length}</b>` : "") },
+            ], rows, { sortKey: "none", pageSize: 10 });
+          } else {
+            const rows = mgrs.filter((x) => x.titles.length).sort((a, b) => b.titles.length - a.titles.length || pct(b.w, b.l) - pct(a.w, a.l) || b.n - a.n || byName(a.p, b.p));
+            note.textContent = "Titles won by teams they managed. Co-managers each get full credit.";
+            sortableTable(host, [
+              { key: "t", label: "Titles", num: true, get: (x) => x.titles.length, cell: (x) => `<span class="d big-num gold">${x.titles.length}</span>` },
+              { key: "p", label: "Manager", cls: "player", rowHeader: true, get: (x) => x.p, desc: false, cell: (x) => pLink(x.p) },
+              { key: "won", label: "Won", cls: "sec2", cell: (x) => `<span class="tchips">${titleChips(x)}</span>` },
+              { key: "n", label: "Teams", num: true, get: (x) => x.n, cell: (x) => x.n },
+              { key: "w", label: "Team record", num: true, get: (x) => x.w * 1000 - x.l, cell: recCell },
+            ], rows, { sortKey: "none", pageSize: 10 });
+          }
+        };
+        root.querySelectorAll("[data-mview]").forEach((b) => b.addEventListener("click", () => show(b.dataset.mview)));
+        let saved = "titles";
+        try { saved = localStorage.getItem("mgrView") === "record" ? "record" : "titles"; } catch (e) {}
+        show(saved);
+      },
     };
   },
 
