@@ -61,7 +61,9 @@ const settings = JSON.parse(fs.readFileSync(path.join(DATA, "settings.json"), "u
 
 const series = readTable("series.csv", ["id", "name"]).map((s) => ({
   id: s.id, name: s.name, showPrice: yes(s.show_price), showRound: yes(s.show_round),
+  color: /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : "#5b6472",
 }));
+for (const s of readTable("series.csv", ["id"])) if (s.color && !/^#[0-9a-f]{6}$/i.test(s.color)) warn("series.csv", `colour "${s.color}" for ${s.id} should look like #d7192a; using grey`);
 const seriesIds = new Set(series.map((s) => s.id));
 for (const s of series) if (s.id.includes("-")) err("series.csv", `series id "${s.id}" can't contain "-"`);
 
@@ -270,10 +272,18 @@ const ringCounter = (ts) => { const c = ringMap(ts); return (p) => c.get(p) || 0
 const ringList = (ts) => [...ringMap(ts)].sort((a, b) => b[1] - a[1] || a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
 const rings = { overall: ringList(tours) };
 
-const stats = { overall: scopeStats(tours.flatMap((t) => t.rows), ringCounter(tours)) };
+// rank movement: compare each table with the same table before the latest tournament
+const latest = tours[tours.length - 1];
+function withMovement(list, prevEntries) {
+  const prev = new Map(scopeStats(prevEntries, null).map((x) => [x.p, x.k]));
+  for (const x of list) x.m = prev.has(x.p) ? prev.get(x.p) - x.k : null;
+  return list;
+}
+const before = tours.filter((t) => t !== latest);
+const stats = { overall: withMovement(scopeStats(tours.flatMap((t) => t.rows), ringCounter(tours)), before.flatMap((t) => t.rows)) };
 for (const s of series) {
   const ts = tours.filter((t) => t.series === s.id);
-  stats[`series:${s.id}`] = scopeStats(ts.flatMap((t) => t.rows), ringCounter(ts));
+  stats[`series:${s.id}`] = withMovement(scopeStats(ts.flatMap((t) => t.rows), ringCounter(ts)), ts.filter((t) => t !== latest).flatMap((t) => t.rows));
   rings[`series:${s.id}`] = ringList(ts);
 }
 for (const tier of tierNames) {
@@ -294,6 +304,7 @@ if (fs.existsSync(path.join(DATA, "extra/hidden-type-usage.csv")))
 // ---------- output ----------
 const out = {
   generated: new Date().toISOString(),
+  latest: latest ? latest.id : null,
   settings,
   series,
   tiers: tierNames,
