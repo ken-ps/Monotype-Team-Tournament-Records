@@ -1,31 +1,31 @@
 player,team,price,round,wins,losses
-Trichotomy,US Northeast,,,7,0
+Trichotomy,US East,,,7,0
 Dj Breloominati♬,India,,,6,0
 kythr,US West,,,6,1
 Shiba,US West,,,5,0
 Jojo8868,US West,,,5,1
 mushamu,US West,,,5,2
-DugZa,AAA,,,4,0
+DugZa,Asia/Australia/Oceania/RoW,,,4,0
 Ryuji,France,,,4,0
 Scarlet Stars,Canada,,,4,1
-Booty,US Northeast,,,4,1
-jonfilch,US Northeast,,,4,1
+Booty,US East,,,4,1
+jonfilch,US East,,,4,1
 Attribute,US West,,,4,1
 just like hunny,US West,,,4,1
 ApacheRomero,Venezuela,,,4,1
 Cielau,France,,,4,2
 Hurtadoo,France,,,4,2
 Toadow,France,,,4,2
-Isza,US Northeast,,,4,3
+Isza,US East,,,4,3
 maroon,US West,,,4,3
-TheWyvernKing,US Northeast,,,3,0
+TheWyvernKing,US East,,,3,0
 sasha,US West,,,3,0
 Leafium Z,Brazil,,,3,1
 Thiago Nunes,Brazil,,,3,1
 Dieu Amphibien,France,,,3,1
-Gondra,LatinAmerica,,,3,1
-ikiarihS,AAA,,,3,2
-ninjadog,AAA,,,3,2
+Gondra,Latin America,,,3,1
+ikiarihS,Asia/Australia/Oceania/RoW,,,3,2
+ninjadog,Asia/Australia/Oceania/RoW,,,3,2
 Amukamara,Canada,,,3,2
 Elfuseon,Canada,,,3,2
 King Choco,Canada,,,3,2
@@ -33,23 +33,23 @@ AtraX Madara,Europe,,,3,2
 Ashbala,India,,,3,2
 freezai,India,,,3,2
 Piyush25,India,,,3,2
-Fakee,LatinAmerica,,,3,2
-Tarre25,LatinAmerica,,,3,2
+Fakee,Latin America,,,3,2
+Tarre25,Latin America,,,3,2
 Dorron,Spain,,,3,2
 Lhions,Spain,,,3,2
 Real FV13,Spain,,,3,2
-Meta,US Northeast,,,3,2
+Meta,US East,,,3,2
 pas_touchao,France,,,3,3
 Floss,India,,,3,3
 So Noisy,India,,,3,3
-Lax,US Northeast,,,3,4
+Lax,US East,,,3,4
 le LLiolae,Europe,,,2,0
-snaga,US Northeast,,,2,0
-WhiteQueen,US Northeast,,,2,0
+snaga,US East,,,2,0
+WhiteQueen,US East,,,2,0
 Rubyblood,Europe,,,2,1
-Huargensy,LatinAmerica,,,2,1
-Ikaishi,LatinAmerica,,,2,1
-tMoi,LatinAmerica,,,2,1
+Huargensy,Latin America,,,2,1
+Ikaishi,Latin America,,,2,1
+tMoi,Latin America,,,2,1
 roxie,US Central,,,2,1
 Dragon Expert Soma,Brazil,,,2,2
 juleocesar,Brazil,,,2,2
@@ -72,47 +72,47 @@ Azick,US Central,,,2,3
 Hashg Skynyrd,Venezuela,,,2,3
 One Last Kiss,Venezuela,,,2,3
 silver grace,India,,,2,4
-Chaitanya,US Northeast,,,2,4
+Chaitanya,US East,,,2,4
 Eivor,Brazil,,,1,0
 Eeveeto,Spain,,,1,0
 swordstrike,US Central,,,1,0
-Wanka,US Northeast,,,1,0
+Wanka,US East,,,1,0
 Akarui Kurayami,Venezuela,,,1,0
 Elyoss,France,,,1,1
 Gochan,Venezuela,,,1,1
-gorex,AAA,,,1,2
-Xiri,AAA,,,1,2
+gorex,Asia/Australia/Oceania/RoW,,,1,2
+Xiri,Asia/Australia/Oceania/RoW,,,1,2
 KeldeoCrowned,Brazil,,,1,2
 Swiffix,Canada,,,1,2
-Akaru Kokuyo,LatinAmerica,,,1,2
+Akaru Kokuyo,Latin America,,,1,2
 Javi,Spain,,,1,2
 Trouser Snakes,US Central,,,1,2
-CrossHeart,US Northeast,,,1,2
+CrossHeart,US East,,,1,2
 7DyRex,Venezuela,,,1,2
 Cosmo'Star,Venezuela,,,1,2
 Juseth sepulveda,Venezuela,,,1,2
 Mateeus,Brazil,,,1,3
 devin,Europe,,,1,3
-dahli,LatinAmerica,,,1,3
+dahli,Latin America,,,1,3
 TheSerotoninVibes,Spain,,,1,3
 crashy,US Central,,,1,3
 kaipro,Venezuela,,,1,3
 TheArchitect_,Canada,,,1,4
 RaJ.shoot,India,,,1,4
 Felines,US Central,,,1,4
-Fylkir Pudin,AAA,,,0,0
+Fylkir Pudin,Asia/Australia/Oceania/RoW,,,0,0
 Elliot,Europe,,,0,0
 Pais,Europe,,,0,0
 Bouki,France,,,0,0
 skimmythegod,India,,,0,0
 TGA,India,,,0,0
 Thunder,India,,,0,0
-AmyQuaris,LatinAmerica,,,0,0
-ziloXX,LatinAmerica,,,0,0
+AmyQuaris,Latin America,,,0,0
+ziloXX,Latin America,,,0,0
 Failbor,Spain,,,0,0
 Sae,US Central,,,0,0
 JohanSalapo,Venezuela,,,0,0
-Drifting,AAA,,,0,1
+Drifting,Asia/Australia/Oceania/RoW,,,0,1
 Coffy,Brazil,,,0,1
 3d,Canada,,,0,1
 Aqua Jet,Canada,,,0,1
@@ -121,8 +121,8 @@ Isa,Europe,,,0,1
 toytean,Spain,,,0,1
 Sensei Axew,US Central,,,0,1
 SBAP,US West,,,0,1
-Kaguya Lys,AAA,,,0,2
-Neko,AAA,,,0,2
+Kaguya Lys,Asia/Australia/Oceania/RoW,,,0,2
+Neko,Asia/Australia/Oceania/RoW,,,0,2
 Tico,Brazil,,,0,2
 Pawwz,Canada,,,0,2
 Zap,Canada,,,0,2
@@ -134,12 +134,12 @@ style.css,US Central,,,0,2
 BigFatMantis,US West,,,0,2
 Maki,US West,,,0,2
 TJ,US West,,,0,2
-damien the genius,AAA,,,0,3
-Plunder,AAA,,,0,3
-zS,AAA,,,0,3
+damien the genius,Asia/Australia/Oceania/RoW,,,0,3
+Plunder,Asia/Australia/Oceania/RoW,,,0,3
+zS,Asia/Australia/Oceania/RoW,,,0,3
 LpZ,Brazil,,,0,3
 Shokkking,Brazil,,,0,3
 StepC,Europe,,,0,3
-luisin,LatinAmerica,,,0,3
+luisin,Latin America,,,0,3
 Irene-2002,Spain,,,0,3
-SpectralThief,LatinAmerica,,,0,4
+SpectralThief,Latin America,,,0,4

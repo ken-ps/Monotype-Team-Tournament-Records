@@ -20,6 +20,10 @@ const tierHref = (t) => `#/tier/${encodeURIComponent(t)}`;
 const seriesOf = (id) => D.series.find((s) => s.id === id);
 const tourOf = (id) => D.tournaments.find((t) => t.id === id);
 const tourName = (t) => `${t.series} ${t.edition}`;
+const mgrsOf = (t, team) => (t.managers && t.managers[team]) || [];
+const managedBy = (p) => D.tournaments.flatMap((t) => Object.entries(t.managers || {}).filter(([, ms]) => ms.includes(p)).map(([team]) => ({ t, team, won: team === t.winner })));
+const mgrTag = '<span class="role-tag">Manager</span>';
+const mgrLine = (ms) => (ms.length ? `<span class="mgr">Managed by ${listJoin(ms.map(pLink))}</span>` : "");
 const colorOf = (seriesId) => (seriesOf(seriesId) || {}).color || "#5b6472";
 const swatch = (c) => `<span class="swatch" style="background:${c}" aria-hidden="true"></span>`;
 const ordinalWord = (k) => ["first", "second", "third"][k - 1] || `#${k}`;
@@ -38,6 +42,7 @@ let NAMES;
 function nameIndex() {
   const idx = new Map();
   for (const x of D.stats.overall) idx.set(x.p.toLowerCase(), x.p);
+  for (const t of D.tournaments) for (const ms of Object.values(t.managers || {})) for (const m of ms) if (!idx.has(m.toLowerCase())) idx.set(m.toLowerCase(), m);
   for (const [m, alts] of Object.entries(D.alts)) for (const a of alts) if (!idx.has(a.toLowerCase())) idx.set(a.toLowerCase(), m);
   return idx;
 }
@@ -173,6 +178,8 @@ function rosterSentence(t) {
       ? `, carried by ${esc(a.p)}'s ${rec(a.w, a.l)} and ${esc(b.p)}'s ${rec(b.w, b.l)}.`
       : `. ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, with ${esc(b.p)} close behind at ${rec(b.w, b.l)}.`;
   } else s += ".";
+  const ms = mgrsOf(t, t.winner);
+  if (ms.length) s += ` Managed by ${listJoin(ms.map(esc))}.`;
   return s;
 }
 
@@ -271,6 +278,10 @@ const pages = {
     const prev = inSeries[i - 1], next = inSeries[i + 1];
     const rows = t.rows.map(rowObj);
     const roster = sortRows(rows.filter((r) => r.team === t.winner));
+    const winMgrs = mgrsOf(t, t.winner);
+    const mgrOnly = winMgrs.filter((m) => !roster.some((r) => r.p === m));
+    const extraRings = t.rings.filter((p) => !roster.some((r) => r.p === p) && !winMgrs.includes(p));
+    const ringRows = [...roster, ...mgrOnly.map((m) => ({ p: m, mgrOnly: true }))];
     const games = rows.reduce((a, r) => a + r.w + r.l, 0) / 2;
     const anyPrice = rows.some((r) => r.price != null), anyRound = rows.some((r) => r.round != null);
     const tierRows = D.tierResults.filter((r) => r[0] === id);
@@ -290,7 +301,7 @@ const pages = {
       }) + `<div class="wrap">
         <div class="cols" id="standings">
           <section><h2 class="d">Standings</h2><p class="sub" style="margin-bottom:14px">By team record across the season. ${rows.length} players, ${fmtInt(games)} games.</p><div data-t="teams"></div></section>
-          ${roster.length ? `<section class="narrow"><h2 class="d">Ring holders</h2><p class="sub" style="margin-bottom:14px">All ${roster.length} players on the winning roster${t.rings.length > roster.length ? `, plus ${listJoin(t.rings.filter((p) => !roster.some((r) => r.p === p)).map(esc))}` : ""}.</p><div data-t="roster"></div></section>` : ""}
+          ${roster.length ? `<section class="narrow"><h2 class="d">Ring holders</h2><p class="sub" style="margin-bottom:14px">All ${roster.length} players on the winning roster${mgrOnly.length ? `, plus ${mgrOnly.length === 1 ? "their manager" : `their ${mgrOnly.length} managers`} who didn't play` : ""}${extraRings.length ? `, plus ${listJoin(extraRings.map(esc))}` : ""}.</p><div data-t="roster"></div></section>` : ""}
         </div>
         <section class="sec">
           <div class="sec-head"><h2 class="d" style="font-size:56px">Every player</h2>
@@ -303,18 +314,18 @@ const pages = {
       mount(root) {
         sortableTable(root.querySelector('[data-t="teams"]'), [
           { key: "i", label: "#", num: true, get: (x) => t.teams.indexOf(x), desc: false, cell: (x) => `<span class="d rec" style="color:${x.name === t.winner ? s.color : "var(--dim)"}">${t.teams.indexOf(x) + 1}</span>` },
-          { key: "name", label: "Team", rowHeader: true, get: (x) => x.name, desc: false, cell: (x) => (x.name === t.winner ? `<b>${esc(x.name)}</b><span class="champ-tag" style="color:${s.color === "#13853e" ? "var(--up)" : s.color}">Champions</span>` : esc(x.name)) },
+          { key: "name", label: "Team", rowHeader: true, get: (x) => x.name, desc: false, cell: (x) => (x.name === t.winner ? `<b>${esc(x.name)}</b><span class="champ-tag" style="color:${s.color === "#13853e" ? "var(--up)" : s.color}">Champions</span>` : esc(x.name)) + mgrLine(mgrsOf(t, x.name)) },
           { key: "w", label: "Record", num: true, get: (x) => x.w * 1000 - x.l, cell: (x) => (x.name === t.winner ? `<b>${x.w}–${x.l}</b>` : `${x.w}–${x.l}`) },
           { key: "pct", label: "Win %", num: true, cls: "sec2", get: (x) => pct(x.w, x.l), cell: (x) => fmtPct(x.w, x.l) },
           { key: "n", label: "Players", num: true, cls: "sec2", get: (x) => x.n, cell: (x) => x.n },
         ], t.teams, { sortKey: "i", dir: "asc" });
         if (roster.length) sortableTable(root.querySelector('[data-t="roster"]'), [
-          { key: "p", label: "Player", cls: "player", rowHeader: true, cell: (r) => pLink(r.p) },
-          ...costCols.map((c) => ({ ...c, get: undefined })),
-          { key: "w", label: "Record", num: true, cell: (r) => `<span class="d rec">${r.w}–${r.l}</span>` },
-        ], roster, { sortKey: "none" });
+          { key: "p", label: "Player", cls: "player", rowHeader: true, cell: (r) => pLink(r.p) + (winMgrs.includes(r.p) ? mgrTag : "") },
+          ...costCols.map((c) => ({ ...c, get: undefined, cell: (r) => (r.mgrOnly ? "" : c.cell(r)) })),
+          { key: "w", label: "Record", num: true, cell: (r) => (r.mgrOnly ? '<span class="dim">Didn\'t play</span>' : `<span class="d rec">${r.w}–${r.l}</span>`) },
+        ], ringRows, { sortKey: "none" });
         sortableTable(root.querySelector('[data-t="players"]'), [
-          { key: "p", label: "Player", cls: "player", rowHeader: true, get: (r) => r.p, desc: false, cell: (r) => pLink(r.p) + (r.entered ? ` <span class="dim" style="font-weight:400">as ${esc(r.entered)}</span>` : "") },
+          { key: "p", label: "Player", cls: "player", rowHeader: true, get: (r) => r.p, desc: false, cell: (r) => pLink(r.p) + (r.entered ? ` <span class="dim" style="font-weight:400">as ${esc(r.entered)}</span>` : "") + (mgrsOf(t, r.team).includes(r.p) ? mgrTag : "") },
           { key: "team", label: "Team", cls: "sec2", get: (r) => r.team, desc: false, cell: (r) => esc(r.team) },
           ...costCols,
           { key: "w", label: "Record", num: true, get: (r) => r.w * 1000 - r.l, cell: (r) => `<span class="d rec">${r.w}–${r.l}</span>` },
@@ -340,8 +351,10 @@ const pages = {
   player(name) {
     const p = NAMES.get(name.toLowerCase()) || name;
     const o = D.stats.overall.find((x) => x.p === p);
-    if (!o) return notFound(`No player called “${name}” has played in a recorded tournament.`);
+    const managed = managedBy(p);
+    if (!o && !managed.length) return notFound(`No player called “${name}” has played in or managed a recorded tournament.`);
     if (p !== name) { location.replace(playerHref(p)); return { title: p, html: "" }; }
+    if (!o) return managerPage(p, managed);
     const hist = [];
     for (const t of D.tournaments) for (const r of t.rows) if (r[0] === p) hist.push({ t, ...rowObj(r), won: t.rings.includes(p) });
     const ringTours = D.tournaments.filter((t) => t.rings.includes(p));
@@ -394,6 +407,7 @@ const pages = {
           <section class="narrow" style="display:flex;flex-direction:column;gap:28px">
             ${best ? `<div class="callout" style="background:${colorOf(best.t.series)}"><div><p class="lab">Career high</p><p class="d big">${best.w}–${best.l} in ${esc(tourName(best.t))}</p><p>With ${esc(best.team)}${best.won ? ", and they won it" : ""}.</p></div></div>` : ""}
             ${topMates.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Most-shared rosters</h2><ul class="plain">${topMates.map(([m, n]) => `<li>${pLink(m)}<span>${n} tournaments</span></li>`).join("")}</ul></div>` : ""}
+            ${managed.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Managed</h2><ul class="plain">${managed.map((m) => `<li><a href="${tourHref(m.t.id)}">${esc(tourName(m.t))}</a><span>${esc(m.team)}${m.won ? ' <b class="gold">Ring</b>' : ""}</span></li>`).join("")}</ul></div>` : ""}
             ${ringTours.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Rings</h2><ul class="plain">${ringTours.map((t) => `<li><a href="${tourHref(t.id)}">${esc(tourName(t))}</a><span>${esc(t.winner)}</span></li>`).join("")}</ul></div>` : ""}
           </section>
         </div>
@@ -407,7 +421,7 @@ const pages = {
         ], [...ranks, ...tierRanks], { sortKey: "none" });
         sortableTable(root.querySelector('[data-t="hist"]'), [
           { key: "i", label: "Tournament", get: (h) => D.tournaments.indexOf(h.t), desc: false, cell: (h) => `${swatch(colorOf(h.t.series))}<a href="${tourHref(h.t.id)}">${esc(tourName(h.t))}</a>` },
-          { key: "team", label: "Team", get: (h) => h.team, desc: false, cell: (h) => esc(h.team) + (h.won ? ' <span class="gold" style="font-weight:800;margin-left:6px">Ring</span>' : "") },
+          { key: "team", label: "Team", get: (h) => h.team, desc: false, cell: (h) => esc(h.team) + (mgrsOf(h.t, h.team).includes(p) ? mgrTag : "") + (h.won ? ' <span class="gold" style="font-weight:800;margin-left:6px">Ring</span>' : "") },
           ...(anyRound ? [{ key: "round", label: "Round", num: true, cls: "sec2", get: (h) => h.round, desc: false, cell: (h) => h.round ?? "" }] : []),
           ...(anyPrice ? [{ key: "price", label: "Price", num: true, cls: "sec2", get: (h) => h.price, cell: (h) => fmtInt(h.price) }] : []),
           { key: "w", label: "Record", num: true, get: (h) => h.w * 1000 - h.l, cell: (h) => `<span class="d rec">${h.w}–${h.l}</span>` },
@@ -708,6 +722,34 @@ function leaderboardPage(seriesId) {
         boardCols({ showMove: !s || (latest && latest.series === s.id), showRound: s && s.showRound, showPrice: s ? s.showPrice : true, showRings: true }),
         rows, { sortKey: "s", tieBreak: (a, b) => byName(a.p, b.p), pageSize: 50, caption: "Leaderboard" });
       wireFilters(root, rows, table);
+    },
+  };
+}
+
+function managerPage(p, managed) {
+  const ringTours = D.tournaments.filter((t) => t.rings.includes(p));
+  const alts = D.alts[p] || [];
+  const finish = (m) => m.t.teams.findIndex((x) => x.name === m.team) + 1;
+  return {
+    title: p,
+    html: `<div class="wrap page-head">
+      <p class="crumbs" style="color:var(--gd)">Manager</p>
+      <h1 class="d" style="max-width:none">${esc(p)}</h1>
+      ${alts.length ? `<p class="lede" style="margin-top:12px">Also known as ${alts.map(esc).join(", ")}</p>` : ""}
+      <p class="lede" style="margin-top:12px">Managed ${managed.length === 1 ? "a team" : `${managed.length} teams`} without playing, so there's no win–loss record here.</p>
+      <div class="stats">
+        <div><div class="d v gold">${ringTours.length}</div><div class="k">Rings</div></div>
+        <div><div class="d v">${managed.length}</div><div class="k">Teams managed</div></div>
+      </div>
+    </div>
+    <div class="wrap"><section class="sec"><h2 class="d" style="font-size:56px;margin-bottom:14px">Teams managed</h2><div data-t="managed"></div></section></div>`,
+    mount(root) {
+      sortableTable(root.querySelector('[data-t="managed"]'), [
+        { key: "i", label: "Tournament", get: (m) => D.tournaments.indexOf(m.t), desc: false, cell: (m) => `${swatch(colorOf(m.t.series))}<a href="${tourHref(m.t.id)}">${esc(tourName(m.t))}</a>` },
+        { key: "team", label: "Team", rowHeader: true, get: (m) => m.team, desc: false, cell: (m) => esc(m.team) + (m.won ? ' <span class="gold" style="font-weight:800;margin-left:6px">Ring</span>' : "") },
+        { key: "f", label: "Finish", num: true, get: (m) => finish(m), desc: false, cell: (m) => `${finish(m)} <span class="dim">of ${m.t.teams.length}</span>` },
+        { key: "w", label: "Team record", num: true, get: (m) => { const x = m.t.teams.find((y) => y.name === m.team); return x.w * 1000 - x.l; }, cell: (m) => { const x = m.t.teams.find((y) => y.name === m.team); return `<span class="d rec">${x.w}–${x.l}</span>`; } },
+      ], managed, { sortKey: "i", dir: "asc" });
     },
   };
 }
