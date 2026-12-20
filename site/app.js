@@ -515,7 +515,6 @@ const pages = {
 
   about() {
     const a = D.about;
-    const links = (list) => `<ul>${list.map((l) => `<li><a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>${l.by ? ` <span class="dim">by ${esc(l.by)}</span>` : ""}</li>`).join("")}</ul>`;
     const scoring = D.settings.scoring === "wilson"
       ? "the lower bound of the Wilson score interval at 95% confidence, multiplied by 10,000"
       : "the formula used by the original spreadsheet: a Wilson-style lower bound at 95% confidence, multiplied by 10,000. It treats every record's spread as the same, so it leans a little more on number of games than the textbook Wilson score does";
@@ -534,9 +533,6 @@ const pages = {
           <ul>${a.editors.filter((x) => x && x !== "-").map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
           <h2 class="d">History</h2>
           <ul>${a.changelog.map((x) => `<li>${esc(x)}</li>`).join("")}<li>Moved from Google Sheets to this site in December 2026</li></ul>
-          <h2 class="d">Past spreadsheets</h2>${links(a.pastSheets)}
-          <h2 class="d">Type usage spreadsheets</h2>${links(a.usageSheets)}
-          <h2 class="d">Replay threads</h2>${links(a.replays)}
           <p class="note">Editors: the latest <a href="#/checks">data checks</a> list anything in the data that might need a look.</p>
         </div>
       </div>`,
