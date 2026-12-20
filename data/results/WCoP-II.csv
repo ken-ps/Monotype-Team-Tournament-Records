@@ -2,34 +2,34 @@ player,team,price,round,wins,losses
 SoulWind,Europe,,,6,1
 taide,US West,,,5,0
 Maki,US West,,,4,0
-Bouff,East,,,4,1
+Bouff,US Northeast,,,4,1
 Fírnen,Europe,,,4,2
 maroon,US West,,,4,1
 QWILY,Europe,,,4,2
 TonyFlygon,Europe,,,4,2
 Attribute,US West,,,5,2
-Pak,Midwest,,,3,0
+Pak,US Midwest,,,3,0
 TJ,US West,,,3,0
 Alpha Rabbit,Asia,,,3,1
 Floss,Asia,,,3,1
 Kev,Canada,,,3,1
 Splash,Canada,,,3,1
-Star,East,,,3,1
+Star,US Northeast,,,3,1
 Rinda,France,,,3,1
-dahli,RotW,,,3,1
-Gondra,RotW,,,3,1
+dahli,Rest of the World,,,3,1
+Gondra,Rest of the World,,,3,1
 King Choco,Canada,,,3,2
-Finchinator,East,,,3,2
-Isza,East,,,3,2
-North,East,,,3,2
+Finchinator,US Northeast,,,3,2
+Isza,US Northeast,,,3,2
+North,US Northeast,,,3,2
 Padox,Europe,,,3,2
 Quaze,Europe,,,3,2
 Decem,US West,,,4,3
 Zar,Asia,,,2,0
 iKioi,Europe,,,2,0
 Cielau,France,,,2,0
-Fylkir Pudin,RotW,,,2,0
-Gtcha,RotW,,,2,0
+Fylkir Pudin,Rest of the World,,,2,0
+Gtcha,Rest of the World,,,2,0
 kythr,US West,,,2,0
 Pajamazz,US West,,,2,0
 Feen,Asia,,,2,1
@@ -40,36 +40,36 @@ Tamahome,Brazil,,,2,1
 EviGaro,Canada,,,2,1
 basaninho,France,,,2,1
 Fraolain,France,,,2,1
-Crashy,South,,,2,1
+Crashy,US South,,,2,1
 juleocesar,Brazil,,,2,2
 Mateeus,Brazil,,,2,2
 BlazingDark,France,,,2,2
 Dieu Amphibien,France,,,2,2
 Toadow,France,,,2,2
-Fissure,Midwest,,,2,2
-Skysolo,South,,,2,2
+Fissure,US Midwest,,,2,2
+Skysolo,US South,,,2,2
 Shiba,US West,,,2,2
 KuraiTenshi26,Canada,,,2,3
 TheArchitect_,Canada,,,2,3
-Sabella,East,,,2,3
+Sabella,US Northeast,,,2,3
 Conflux,Europe,,,2,4
 Ticken,US West,,,2,4
 The Thunderbirds,Asia,,,1,0
-Catalystic,South,,,1,0
+Catalystic,US South,,,1,0
 ez,US West,,,1,0
 Acey 2B,Canada,,,1,1
-LuckyPiper,East,,,1,1
-MetaRiolu7,East,,,1,1
+LuckyPiper,US Northeast,,,1,1
+MetaRiolu7,US Northeast,,,1,1
 StepC,Europe,,,1,1
 HaxxSel,France,,,1,1
-Confide,Midwest,,,1,1
-Expulso,Midwest,,,1,1
-Ridley,Midwest,,,1,1
-Kaguya Lys,RotW,,,1,1
-Gray,South,,,1,1
-Holy Ghost,South,,,1,1
-Quantum Tesseract,South,,,1,1
-Sae,South,,,1,1
+Confide,US Midwest,,,1,1
+Expulso,US Midwest,,,1,1
+Ridley,US Midwest,,,1,1
+Kaguya Lys,Rest of the World,,,1,1
+Gray,US South,,,1,1
+Holy Ghost,US South,,,1,1
+Quantum Tesseract,US South,,,1,1
+Sae,US South,,,1,1
 Lax,US West,,,1,1
 devin,Asia,,,1,2
 Maple,Asia,,,1,2
@@ -77,48 +77,48 @@ Eternal Spirit,Brazil,,,1,2
 Attitude adjuster,Canada,,,1,2
 Zap,Canada,,,1,2
 London13,Europe,,,1,2
-avarice,Midwest,,,1,2
-Brisked,Midwest,,,1,2
-Cell,Midwest,,,1,2
-Jyph,Midwest,,,1,2
-SPACE FORCE meeps,Midwest,,,1,2
+avarice,US Midwest,,,1,2
+Brisked,US Midwest,,,1,2
+Cell,US Midwest,,,1,2
+Jyph,US Midwest,,,1,2
+SPACE FORCE meeps,US Midwest,,,1,2
 Caetano93,Brazil,,,1,3
-Bitana,RotW,,,1,3
-Raichy,RotW,,,1,3
-smub,South,,,1,3
-Yami,South,,,1,3
+Bitana,Rest of the World,,,1,3
+Raichy,Rest of the World,,,1,3
+smub,US South,,,1,3
+Yami,US South,,,1,3
 Kingler,Asia,,,0,0
 hs,Brazil,,,0,0
 Ren-chon,Brazil,,,0,0
-obii,East,,,0,0
+obii,US Northeast,,,0,0
 pj,Asia,,,0,1
 Vodoom,Asia,,,0,1
 GOAO,Brazil,,,0,1
 HANTSUKI,Brazil,,,0,1
 King Billu,Canada,,,0,1
-adjustments,East,,,0,1
-Chaitanya,East,,,0,1
+adjustments,US Northeast,,,0,1
+Chaitanya,US Northeast,,,0,1
 Bondie,Europe,,,0,1
 Perish Song,Europe,,,0,1
 Brumirage,France,,,0,1
 Nailec,France,,,0,1
-Jolly Togekiss,Midwest,,,0,1
-Leo,RotW,,,0,1
-Lets In The Sun,RotW,,,0,1
-MrAldo,RotW,,,0,1
+Jolly Togekiss,US Midwest,,,0,1
+Leo,Rest of the World,,,0,1
+Lets In The Sun,Rest of the World,,,0,1
+MrAldo,Rest of the World,,,0,1
 gorex,Asia,,,0,2
 Xiri,Asia,,,0,2
 Hys,Canada,,,0,2
 Cherbou,France,,,0,2
 Sharow,France,,,0,2
-Maskun,Midwest,,,0,2
-beatiful,RotW,,,0,2
-Feliburn,RotW,,,0,2
-Havens,South,,,0,2
+Maskun,US Midwest,,,0,2
+beatiful,Rest of the World,,,0,2
+Feliburn,Rest of the World,,,0,2
+Havens,US South,,,0,2
 K3ppr,US West,,,0,2
 Harpp,Asia,,,0,3
 Izaya,Asia,,,0,3
 ToxaNex,Canada,,,0,3
-PinkDragonTamer,South,,,0,3
-tazz,South,,,0,3
-Trichotomy,East,,,0,5
+PinkDragonTamer,US South,,,0,3
+tazz,US South,,,0,3
+Trichotomy,US Northeast,,,0,5

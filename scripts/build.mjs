@@ -202,6 +202,25 @@ for (const f of listFiles("tiers")) {
   }
 }
 
+// ---------- managers ----------
+// managers.csv: tournament,team,manager. Managers of the winning team get a ring whether or not they played.
+const managerRows = fs.existsSync(path.join(DATA, "managers.csv")) ? readTable("managers.csv", ["tournament", "team", "manager"]) : [];
+for (const m of managerRows) if (m.manager) noteSpelling(m.manager);
+for (const t of tours) t.managers = {};
+for (const m of managerRows) {
+  const where = `line ${m._line}`;
+  if (!m.manager) { err("managers.csv", `${where} has no manager name`); continue; }
+  const t = tourById.get(m.tournament);
+  if (!t) { err("managers.csv", `${where}: tournament "${m.tournament}" isn't in tournaments.csv`); continue; }
+  if (!t.teams.some((x) => x.name === m.team)) { err("managers.csv", `${where}: "${m.team}" isn't a team in results/${t.id}.csv`); continue; }
+  const main = resolve(m.manager);
+  const list = (t.managers[m.team] ||= []);
+  if (list.includes(main)) { warn("managers.csv", `${where}: ${m.manager} is listed twice for ${t.id} ${m.team}`); continue; }
+  list.push(main);
+  if (m.team === t.winner) t.ringHolders.push(main);
+}
+for (const t of tours) t.ringHolders = [...new Set(t.ringHolders)];
+
 // ---------- possible duplicate players ----------
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 1) return 2;
@@ -218,15 +237,16 @@ const ignorePairs = new Set(
     : []
 );
 const allMains = [...new Set(tours.flatMap((t) => t.rows.map((r) => r.player)))];
+const allPeople = [...new Set([...allMains, ...tours.flatMap((t) => Object.values(t.managers).flat())])];
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const dupes = [];
-for (let i = 0; i < allMains.length; i++)
-  for (let j = i + 1; j < allMains.length; j++) {
-    const a = norm(allMains[i]), b = norm(allMains[j]);
+for (let i = 0; i < allPeople.length; i++)
+  for (let j = i + 1; j < allPeople.length; j++) {
+    const a = norm(allPeople[i]), b = norm(allPeople[j]);
     if (!a || !b) continue;
     const close = a === b || (Math.min(a.length, b.length) >= 6 && lev(a, b) === 1);
-    if (close && !ignorePairs.has([allMains[i], allMains[j]].map((s) => s.toLowerCase()).sort().join("|")))
-      dupes.push([allMains[i], allMains[j]]);
+    if (close && !ignorePairs.has([allPeople[i], allPeople[j]].map((s) => s.toLowerCase()).sort().join("|")))
+      dupes.push([allPeople[i], allPeople[j]]);
   }
 for (const [a, b] of dupes)
   warn("names", `"${a}" and "${b}" look alike. If they're the same person, add one as an alt in aliases.csv; if not, add them to not-duplicates.csv`);
@@ -310,7 +330,7 @@ const out = {
   tiers: tierNames,
   tournaments: tours.map((t) => ({
     id: t.id, series: t.series, edition: t.edition, winner: t.winner, notes: t.notes,
-    hasTiers: !!t.hasTiers, rings: t.ringHolders, teams: t.teams,
+    hasTiers: !!t.hasTiers, rings: t.ringHolders, teams: t.teams, managers: t.managers,
     rows: t.rows.map((r) => [r.player, r.team, r.price, r.round, r.w, r.l, r.entered === r.player ? 0 : r.entered]),
   })),
   tierResults,
