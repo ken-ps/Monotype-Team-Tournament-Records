@@ -170,16 +170,13 @@ function rosterSentence(t) {
   if (!t.winner) return "Final standings and every player's record.";
   const team = t.teams.find((x) => x.name === t.winner);
   const roster = sortRows(t.rows.map(rowObj).filter((r) => r.team === t.winner));
-  const top = t.teams[0] && t.teams[0].name === t.winner;
-  let s = top ? `Top of the table at ${rec(team.w, team.l)}` : `Champions with a ${rec(team.w, team.l)} record`;
+  let s = `Final Record: ${rec(team.w, team.l)}.`;
   if (roster.length >= 2) {
     const [a, b] = roster;
-    s += top
-      ? `, carried by ${esc(a.p)}'s ${rec(a.w, a.l)} and ${esc(b.p)}'s ${rec(b.w, b.l)}.`
-      : `. ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, with ${esc(b.p)} close behind at ${rec(b.w, b.l)}.`;
-  } else s += ".";
+    s += ` ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, followed by ${esc(b.p)} at ${rec(b.w, b.l)}.`;
+  }
   const ms = mgrsOf(t, t.winner);
-  if (ms.length) s += ` Managed by ${listJoin(ms.map(esc))}.`;
+  if (ms.length) { const list = listJoin(ms.map(esc)); s += ` Managed by ${list}${list.endsWith(".") ? "" : "."}`; }
   return s;
 }
 
@@ -447,7 +444,7 @@ const pages = {
       </form>
       ${bad.length ? `<p class="sub">No player called ${bad.map((x) => `“${esc(x)}”`).join(" or ")} has played in a recorded tournament.</p>` : ""}`;
     const head = `<div class="wrap page-head"><h1 class="d">Compare</h1>
-      <p class="lede">Two players' careers side by side. This compares each player's own records; it doesn't show results between them.</p>${picker}`;
+      ${picker}`;
     if (!a || !b) {
       return { title: "Compare", nav: "#/compare", html: head + `<p class="note" style="margin-top:24px">Pick two players above, or use the Compare button on any player page.</p></div>`, mount: wireCompare };
     }
@@ -538,7 +535,6 @@ const pages = {
       </section>`;
     }).join("");
     const ring = D.rings.overall;
-    const total = ring.reduce((a, [, n]) => a + n, 0);
     const repeats = [...wins].filter(([, ts]) => ts.length > 1).sort((a, b) => b[1].length - a[1].length);
     const callouts = repeats.map(([team, ts]) => {
       const same = ts.every((t) => t.series === ts[0].series);
@@ -564,7 +560,6 @@ const pages = {
       title: "Champions",
       html: `<div class="wrap page-head">
         <h1 class="d">Champions</h1>
-        <p class="lede">Every title since ${esc(tourName(D.tournaments[0]))}: ${D.tournaments.length} tournaments and ${total} rings.</p>
         ${walls}
         <div class="cols" style="margin-top:72px">
           <section>
@@ -642,7 +637,6 @@ const pages = {
       nav: "#/tiers",
       html: `<div class="wrap page-head">
         <h1 class="d">Tiers</h1>
-        <p class="lede">Records split by the tier each game was played in. Pick a tier to see who's best at it.</p>
         <div class="chips" style="margin-top:30px" aria-label="Tier">${over.map((x) => x.t).sort((a, b) => D.tiers.indexOf(a) - D.tiers.indexOf(b)).map((t) => `<a class="chip" href="${tierHref(t)}"${t === name ? ' aria-current="page"' : ""}>${esc(t)}</a>`).join("")}</div>
         <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 40px;margin-top:48px">
           <h2 class="d" style="font-size:clamp(64px,9vw,120px)">${esc(name)}</h2>
