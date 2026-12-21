@@ -170,16 +170,13 @@ function rosterSentence(t) {
   if (!t.winner) return "Final standings and every player's record.";
   const team = t.teams.find((x) => x.name === t.winner);
   const roster = sortRows(t.rows.map(rowObj).filter((r) => r.team === t.winner));
-  const top = t.teams[0] && t.teams[0].name === t.winner;
-  let s = top ? `Top of the table at ${rec(team.w, team.l)}` : `Champions with a ${rec(team.w, team.l)} record`;
+  let s = `Final Record: ${rec(team.w, team.l)}.`;
   if (roster.length >= 2) {
     const [a, b] = roster;
-    s += top
-      ? `, carried by ${esc(a.p)}'s ${rec(a.w, a.l)} and ${esc(b.p)}'s ${rec(b.w, b.l)}.`
-      : `. ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, with ${esc(b.p)} close behind at ${rec(b.w, b.l)}.`;
-  } else s += ".";
+    s += ` ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, followed by ${esc(b.p)} at ${rec(b.w, b.l)}.`;
+  }
   const ms = mgrsOf(t, t.winner);
-  if (ms.length) s += ` Managed by ${listJoin(ms.map(esc))}.`;
+  if (ms.length) { const list = listJoin(ms.map(esc)); s += ` Managed by ${list}${list.endsWith(".") ? "" : "."}`; }
   return s;
 }
 
