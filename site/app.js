@@ -395,7 +395,8 @@ const pages = {
           <div><div class="d v">${o.w}–${o.l}</div><div class="k">Record</div></div>
           <div><div class="d v">${fmtPct(o.w, o.l)}</div><div class="k">Win rate</div></div>
           <div><div class="d v gold">${ringTours.length}</div><div class="k">Rings</div></div>
-          <div><div class="d v">${o.t}</div><div class="k">Tours</div></div>
+          <div><div class="d v">${o.t}</div><div class="k">Played in</div></div>
+          ${managed.length ? `<div><div class="d v">${managed.length}</div><div class="k">Managed</div></div>` : ""}
         </div>
       </div>
       <div class="wrap">
