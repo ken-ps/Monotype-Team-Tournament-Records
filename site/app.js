@@ -172,8 +172,21 @@ function rosterSentence(t) {
   const roster = sortRows(t.rows.map(rowObj).filter((r) => r.team === t.winner));
   let s = `Final Record: ${rec(team.w, team.l)}.`;
   if (roster.length >= 2) {
-    const [a, b] = roster;
-    s += ` ${esc(a.p)} led the roster at ${rec(a.w, a.l)}, followed by ${esc(b.p)} at ${rec(b.w, b.l)}.`;
+    // group by identical record so ties are named together
+    const groups = [];
+    for (const r of roster) {
+      const g = groups[groups.length - 1];
+      if (g && g[0].w === r.w && g[0].l === r.l) g.push(r); else groups.push([r]);
+    }
+    const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+    const who = (g, cap) => {
+      if (g.length <= 3) return listJoin(g.map((r) => esc(r.p)));
+      const n = words[g.length] || String(g.length);
+      return `${cap ? n[0].toUpperCase() + n.slice(1) : n} players`;
+    };
+    const [lead, next] = groups;
+    s += ` ${who(lead, true)} led the roster at ${rec(lead[0].w, lead[0].l)}`;
+    s += next ? `, followed by ${who(next)} at ${rec(next[0].w, next[0].l)}.` : ".";
   }
   const ms = mgrsOf(t, t.winner);
   if (ms.length) { const list = listJoin(ms.map(esc)); s += ` Managed by ${list}${list.endsWith(".") ? "" : "."}`; }
