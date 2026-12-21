@@ -564,7 +564,7 @@ const pages = {
         <div class="cols" style="margin-top:72px">
           <section>
             <h2 class="d" style="font-size:56px;margin-bottom:18px">Most rings</h2>
-            ${ring[0] ? `<a class="ring-top" href="${playerHref(ring[0][0])}"><span class="d">${ring[0][1]}</span><span style="display:flex;flex-direction:column;gap:4px;padding-bottom:8px"><span style="font-size:40px;font-weight:800;line-height:1">${esc(ring[0][0])}</span><span class="dim">The most titles of anyone</span></span></a>` : ""}
+            ${ring[0] ? `<a class="ring-top" href="${playerHref(ring[0][0])}"><span class="d">${ring[0][1]}</span><span style="display:flex;flex-direction:column;gap:4px;padding-bottom:8px"><span style="font-size:40px;font-weight:800;line-height:1">${esc(ring[0][0])}</span></span></a>` : ""}
             <ol class="plain ring-list">${ring.slice(1, 10).map(([p, n]) => `<li><span class="d">${n}</span>${pLink(p)}</li>`).join("")}</ol>
           </section>
           ${repeats.length ? `<section class="narrow" style="display:flex;flex-direction:column;gap:18px"><h2 class="d" style="font-size:56px">Repeat champions</h2>${callouts}</section>` : ""}
@@ -646,7 +646,7 @@ const pages = {
             <div><div class="d v" style="font-size:56px">${tours.length}</div><div class="k">Tournaments</div></div>
           </div>
         </div>
-        ${st.length ? `<p class="sub">Played ${tours.length > 1 ? `from ${esc(tours[0].replace("-", " "))} to ${esc(tours[tours.length - 1].replace("-", " "))}` : `in ${esc((tours[0] || "").replace("-", " "))}`}. Most wins: ${esc(most.p)}, ${most.w}–${most.l}.</p>` : '<p class="sub">No results recorded for this tier yet.</p>'}
+        ${st.length ? `<p class="sub">Played in ${listJoin(tours.map((id) => `<a href="${tourHref(id)}">${esc(tourName(tourOf(id)))}</a>`))}. Most wins: ${esc(most.p)}, ${most.w}–${most.l}.</p>` : '<p class="sub">No results recorded for this tier yet.</p>'}
         <div class="cols" style="margin-top:8px">
           <section style="flex:2 1 600px">${filterControls()}<div data-t="board"></div></section>
           <section class="narrow"><h2 class="d" style="font-size:44px;margin-top:40px">Every tier</h2><p class="sub" style="margin-bottom:14px">By number of games recorded.</p><div data-t="over"></div></section>
@@ -749,7 +749,7 @@ function leaderboardPage(seriesId) {
   const ringP = ringList.filter((r) => r[1] === ringTop).map((r) => r[0]).sort(byRank);
   const blocks = rows.length ? `<div class="blocks" style="margin-top:40px">
     ${block("Most wins", mw.w, mwP, mwP.length > 1 ? `${tied(mwP.length)}Best record: ${mw.w}–${mw.l}` : `${mw.w}–${mw.l} over ${mw.t} ${mw.t === 1 ? "tour" : "tours"}`)}
-    ${ringList.length ? block("Most rings", ringTop, ringP, tied(ringP.length) + (s ? `In the ${esc(s.name.replace(/^Monotype /, ""))}` : "Across every series"), "gold") : block("Most rings", "–", null, "No winners recorded yet")}
+    ${ringList.length ? block("Most rings", ringTop, ringP, tied(ringP.length) + (s ? `In the ${esc(s.name.replace(/^Monotype /, ""))}` : ""), "gold") : block("Most rings", "–", null, "No winners recorded yet")}
     ${block("Most tours", mt.t, mtP, tied(mtP.length) + (mt.t === ts.length ? (mtP.length > 1 ? "Played every edition on record" : "Has played every edition on record") : `Of ${ts.length} on record`))}
     ${block("Top score", fmtInt(top.s), topP, topP.length > 1 ? `${tied(topP.length)}${top.w}–${top.l}` : `${top.w}–${top.l}, ${fmtPct(top.w, top.l)} win rate`)}
   </div>` : "";
