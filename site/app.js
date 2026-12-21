@@ -760,7 +760,6 @@ function leaderboardPage(seriesId) {
     html: `<div class="wrap page-head">
       ${s ? `<p class="crumbs"><span class="swatch" style="background:${s.color};width:16px;height:16px"></span>${esc(s.id)}</p>` : ""}
       <h1 class="d" style="max-width:none">${s ? esc(s.name.replace(/^Monotype /, "")) : "All-time leaderboard"}</h1>
-      <p class="lede">${rows.length} players across ${ts.length} ${s ? (ts.length === 1 ? "edition" : "editions") : "team tours"}, ranked by score: win rate, adjusted so a long record counts for more than a short hot streak.</p>
       ${s ? `<div class="chips" style="margin-top:24px" aria-label="Editions">${ts.map((t) => `<a class="chip" href="${tourHref(t.id)}">${esc(t.edition)}</a>`).join("")}</div>` : ""}
       ${blocks}
       ${filterControls(seriesChips(s && s.id, (id) => (id ? seriesHref(id) : "#/all-time")))}
