@@ -848,6 +848,32 @@ function initSearch() {
       .sort((a, b) => a.best - b.best || b.it.weight - a.it.weight || byName(a.it.label, b.it.label)).slice(0, LIMIT[g]));
     return groups.filter((g) => g.length);
   };
+  // "name, name" compares two players
+  const overall = new Map(D.stats.overall.map((x) => [x.p, x]));
+  const playerItems = items.filter((it) => it.group === "Players" && overall.has(it.label));
+  const bestPlayers = (raw, n) => {
+    const v = norm(raw);
+    if (!v) return [];
+    const out = [];
+    for (const it of playerItems) {
+      let best = 9;
+      for (const { k } of it.keys) best = Math.min(best, score(k, v));
+      if (best < 9) out.push({ it, best });
+    }
+    return out.sort((a, b) => a.best - b.best || b.it.weight - a.it.weight || byName(a.it.label, b.it.label)).slice(0, n);
+  };
+  const compareSearch = (raw) => {
+    const i = raw.indexOf(",");
+    const left = raw.slice(0, i).trim(), right = raw.slice(i + 1).trim();
+    const A = bestPlayers(left, 1)[0];
+    if (!left) return { msg: "Type a player's name before the comma, then another after it, to compare them." };
+    if (!A) return { msg: `No player matches “${left}”.` };
+    if (!right) return { msg: `Type a second player after the comma to compare with ${A.it.label}.` };
+    const Bs = bestPlayers(right, 6).filter((x) => x.it.label !== A.it.label).slice(0, 5);
+    if (!Bs.length) return { msg: `No player matches “${right}”.` };
+    const rec = (p) => { const o = overall.get(p); return `${o.w}–${o.l}`; };
+    return { groups: [Bs.map((B) => ({ it: { group: "Compare", label: `${A.it.label} vs ${B.it.label}`, href: `#/compare/${encodeURIComponent(A.it.label)}/${encodeURIComponent(B.it.label)}`, meta: `${rec(A.it.label)} vs ${rec(B.it.label)}` } }))] };
+  };
   const close = () => { box.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); active = -1; shown = []; };
   const setActive = (i) => {
     active = i;
@@ -856,16 +882,17 @@ function initSearch() {
     else q.removeAttribute("aria-activedescendant");
   };
   const render = () => {
-    const groups = search(q.value);
-    shown = groups.flat();
     if (!q.value.trim()) { close(); return; }
+    const cmp = q.value.includes(",") ? compareSearch(q.value) : null;
+    const groups = cmp ? cmp.groups || [] : search(q.value);
+    shown = groups.flat();
     let i = 0;
     box.innerHTML = groups.length
       ? groups.map((g) => `<div role="group" aria-label="${g[0].it.group}"><p class="sg-h" aria-hidden="true">${g[0].it.group}</p>${g.map((x) => {
           const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
           return `<a id="sugg-${i++}" role="option" aria-selected="false" href="${x.it.href}" tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
-        }).join("")}</div>`).join("") + '<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move</p>'
-      : `<p class="sg-none">No matches for “${esc(q.value.trim())}”. Try an old name, or a tournament like MPL X.</p>`;
+        }).join("")}</div>`).join("") + `<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move${cmp ? "" : ". Put a comma between two players to compare them."}</p>`
+      : `<p class="sg-none">${esc(cmp ? cmp.msg : `No matches for “${q.value.trim()}”. Try an old name, or a tournament like MPL X.`)}</p>`;
     box.hidden = false;
     // on phones the list spans the screen just under the search box
     if (window.matchMedia("(max-width: 820px)").matches) {
