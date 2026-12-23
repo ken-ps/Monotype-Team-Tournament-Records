@@ -864,7 +864,7 @@ function initSearch() {
       ? groups.map((g) => `<div role="group" aria-label="${g[0].it.group}"><p class="sg-h" aria-hidden="true">${g[0].it.group}</p>${g.map((x) => {
           const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
           return `<a id="sugg-${i++}" role="option" aria-selected="false" href="${x.it.href}" tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
-        }).join("")}</div>`).join("") + '<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move, Enter to open</p>'
+        }).join("")}</div>`).join("") + '<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move</p>'
       : `<p class="sg-none">No matches for “${esc(q.value.trim())}”. Try an old name, or a tournament like MPL X.</p>`;
     box.hidden = false;
     // on phones the list spans the screen just under the search box
