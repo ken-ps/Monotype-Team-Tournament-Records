@@ -865,14 +865,24 @@ function initSearch() {
   const compareSearch = (raw) => {
     const i = raw.indexOf(",");
     const left = raw.slice(0, i).trim(), right = raw.slice(i + 1).trim();
-    const A = bestPlayers(left, 1)[0];
+    const rec = (p) => { const o = overall.get(p); return `${o.w}–${o.l}`; };
+    const fillRow = (group, x, value) => ({ it: { group, label: x.it.label, fill: value, meta: rec(x.it.label) } });
     if (!left) return { msg: "Type a player's name before the comma, then another after it, to compare them." };
-    if (!A) return { msg: `No player matches “${left}”.` };
-    if (!right) return { msg: `Type a second player after the comma to compare with ${A.it.label}.` };
+    const As = bestPlayers(left, 5);
+    if (!As.length) return { msg: `No player matches “${left}”.` };
+    const A = As[0];
+    // nothing after the comma yet: help fill in the first name
+    if (!right) {
+      const exact = As[0].best === 0;
+      return { groups: exact ? [] : [As.map((x) => fillRow("First player", x, `${x.it.label}, `))], msg: `Type a second player after the comma to compare with ${A.it.label}.`, tip: true };
+    }
     const Bs = bestPlayers(right, 6).filter((x) => x.it.label !== A.it.label).slice(0, 5);
     if (!Bs.length) return { msg: `No player matches “${right}”.` };
-    const rec = (p) => { const o = overall.get(p); return `${o.w}–${o.l}`; };
-    return { groups: [Bs.map((B) => ({ it: { group: "Compare", label: `${A.it.label} vs ${B.it.label}`, href: `#/compare/${encodeURIComponent(A.it.label)}/${encodeURIComponent(B.it.label)}`, meta: `${rec(A.it.label)} vs ${rec(B.it.label)}` } }))] };
+    const B = Bs[0];
+    const pair = { it: { group: "Compare", label: `${A.it.label} vs ${B.it.label}`, href: `#/compare/${encodeURIComponent(A.it.label)}/${encodeURIComponent(B.it.label)}`, meta: `${rec(A.it.label)} vs ${rec(B.it.label)}` } };
+    // the best pair is the default; the other matches fill in the second name
+    const fills = B.best === 0 && Bs.length === 1 ? [] : Bs.map((x) => fillRow("Second player", x, `${A.it.label}, ${x.it.label}`));
+    return { groups: [[pair], fills].filter((g) => g.length) };
   };
   const close = () => { box.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); active = -1; shown = []; };
   const setActive = (i) => {
@@ -890,9 +900,11 @@ function initSearch() {
     box.innerHTML = groups.length
       ? groups.map((g) => `<div role="group" aria-label="${g[0].it.group}"><p class="sg-h" aria-hidden="true">${g[0].it.group}</p>${g.map((x) => {
           const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
-          return `<a id="sugg-${i++}" role="option" aria-selected="false" href="${x.it.href}" tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
+          return `<a id="sugg-${i++}" role="option" aria-selected="false" ${x.it.fill ? 'href="#" data-fill="1"' : `href="${x.it.href}"`} tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
         }).join("")}</div>`).join("") + `<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move${cmp ? "" : ". Put a comma between two players to compare them."}</p>`
-      : `<p class="sg-none">${esc(cmp ? cmp.msg : `No matches for “${q.value.trim()}”. Try an old name, or a tournament like MPL X.`)}</p>`;
+      : "";
+    if (cmp && cmp.msg) box.innerHTML = `<p class="sg-none"${groups.length ? ' style="border-bottom:1px solid var(--ru)"' : ""}>${esc(cmp.msg)}</p>` + box.innerHTML;
+    else if (!groups.length) box.innerHTML = `<p class="sg-none">${esc(`No matches for “${q.value.trim()}”. Try an old name, or a tournament like MPL X.`)}</p>`;
     box.hidden = false;
     // on phones the list spans the screen just under the search box
     if (window.matchMedia("(max-width: 820px)").matches) {
@@ -906,6 +918,7 @@ function initSearch() {
   const open = (i) => {
     const x = shown[i];
     if (!x) return;
+    if (x.it.fill) { q.value = x.it.fill; q.focus(); q.setSelectionRange(q.value.length, q.value.length); render(); return; }
     location.hash = x.it.href;
     q.value = ""; close(); q.blur();
   };
