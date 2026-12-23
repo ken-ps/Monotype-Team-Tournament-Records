@@ -792,6 +792,130 @@ function leaderboardPage(seriesId) {
   };
 }
 
+// ---------- header search: players, teams and tournaments ----------
+function initSearch() {
+  const form = document.getElementById("search"), q = document.getElementById("q"), box = document.getElementById("sugg");
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const romanToNum = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16, XVII: 17, XVIII: 18, XIX: 19, XX: 20 };
+  const rings = new Map();
+  for (const t of D.tournaments) for (const p of t.rings) rings.set(p, (rings.get(p) || 0) + 1);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const playerMeta = (p) => {
+    const o = D.stats.overall.find((x) => x.p === p), m = managedBy(p).length, r = rings.get(p) || 0;
+    const bits = [];
+    if (o) bits.push(`${o.w}–${o.l}`, `played in ${o.t}`);
+    if (m) bits.push(`managed ${m}`);
+    if (r) bits.push(plural(r, "ring"));
+    return bits.join(" · ");
+  };
+  // build the index once
+  const items = [];
+  const people = new Set(D.stats.overall.map((x) => x.p));
+  for (const t of D.tournaments) for (const ms of Object.values(t.managers || {})) ms.forEach((m) => people.add(m));
+  const games = new Map(D.stats.overall.map((x) => [x.p, x.w + x.l]));
+  for (const p of people) {
+    const keys = [[p, null], ...(D.alts[p] || []).map((a) => [a, a])];
+    items.push({ group: "Players", label: p, href: playerHref(p), keys: keys.map(([k, alt]) => ({ k: norm(k), alt })), weight: games.get(p) || 0, meta: null });
+  }
+  D.tournaments.forEach((t, i) => {
+    t.teams.forEach((team, k) => {
+      const n = k + 1, ord = n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+      const where = team.name === t.winner ? `${tourName(t)} champions` : `${tourName(t)} · finished ${ord} of ${t.teams.length}`;
+      items.push({ group: "Teams", label: team.name, href: tourHref(t.id), keys: [{ k: norm(team.name) }], weight: (team.name === t.winner ? 1000 : 0) + i, meta: where });
+    });
+    const s = seriesOf(t.series), num = romanToNum[t.edition];
+    const keys = [tourName(t), `${t.series}${t.edition}`, s ? `${s.name} ${t.edition}` : null, num ? `${t.series} ${num}` : null, s && num ? `${s.name} ${num}` : null].filter(Boolean);
+    items.push({ group: "Tournaments", label: tourName(t), href: tourHref(t.id), keys: keys.map((k) => ({ k: norm(k) })), weight: i, meta: `${s ? s.name : t.series} · won by ${t.winner}` });
+  });
+  for (const s of D.series) {
+    const n = D.tournaments.filter((t) => t.series === s.id).length;
+    items.push({ group: "Tournaments", label: s.name, href: seriesHref(s.id), keys: [{ k: norm(s.name) }, { k: norm(s.id) }], weight: 1000, meta: `${s.id} · ${plural(n, "edition")}` });
+  }
+  const LIMIT = { Players: 6, Teams: 5, Tournaments: 4 };
+  // 0 exact, 1 starts with, 2 a word starts with, 3 contains
+  const score = (k, v) => (k === v ? 0 : k.startsWith(v) ? 1 : (" " + k).includes(" " + v) ? 2 : k.includes(v) ? 3 : 9);
+  let shown = [], active = -1;
+  const search = (raw) => {
+    const v = norm(raw);
+    if (!v) return [];
+    const out = [];
+    for (const it of items) {
+      let best = 9, alt = null;
+      for (const { k, alt: a } of it.keys) { const sc = score(k, v); if (sc < best) { best = sc; alt = a; } }
+      if (best < 9) out.push({ it, best, alt });
+    }
+    const groups = ["Players", "Teams", "Tournaments"].map((g) => out.filter((x) => x.it.group === g)
+      .sort((a, b) => a.best - b.best || b.it.weight - a.it.weight || byName(a.it.label, b.it.label)).slice(0, LIMIT[g]));
+    return groups.filter((g) => g.length);
+  };
+  const close = () => { box.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); active = -1; shown = []; };
+  const setActive = (i) => {
+    active = i;
+    box.querySelectorAll('[role="option"]').forEach((el, k) => el.setAttribute("aria-selected", String(k === i)));
+    if (i >= 0) { q.setAttribute("aria-activedescendant", `sugg-${i}`); document.getElementById(`sugg-${i}`).scrollIntoView({ block: "nearest" }); }
+    else q.removeAttribute("aria-activedescendant");
+  };
+  const render = () => {
+    const groups = search(q.value);
+    shown = groups.flat();
+    if (!q.value.trim()) { close(); return; }
+    let i = 0;
+    box.innerHTML = groups.length
+      ? groups.map((g) => `<div role="group" aria-label="${g[0].it.group}"><p class="sg-h" aria-hidden="true">${g[0].it.group}</p>${g.map((x) => {
+          const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
+          return `<a id="sugg-${i++}" role="option" aria-selected="false" href="${x.it.href}" tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
+        }).join("")}</div>`).join("") + '<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move, Enter to open</p>'
+      : `<p class="sg-none">No matches for “${esc(q.value.trim())}”. Try an old name, or a tournament like MPL X.</p>`;
+    box.hidden = false;
+    // on phones the list spans the screen just under the search box
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      const top = form.getBoundingClientRect().bottom + 8;
+      box.style.top = `${top}px`;
+      box.style.maxHeight = `${Math.max(200, window.innerHeight - top - 12)}px`;
+    } else { box.style.top = ""; box.style.maxHeight = ""; }
+    q.setAttribute("aria-expanded", "true");
+    setActive(shown.length ? 0 : -1);
+  };
+  const open = (i) => {
+    const x = shown[i];
+    if (!x) return;
+    location.hash = x.it.href;
+    q.value = ""; close(); q.blur();
+  };
+  q.addEventListener("input", render);
+  q.addEventListener("focus", () => { if (q.value.trim()) render(); });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (box.hidden) { render(); return e.preventDefault(); }
+      if (!shown.length) return;
+      e.preventDefault();
+      setActive((active + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length);
+    } else if (e.key === "Escape") {
+      if (!box.hidden) { close(); e.preventDefault(); } else if (q.value) { q.value = ""; e.preventDefault(); }
+    } else if (e.key === "Tab") close();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (active >= 0) return open(active);
+    const v = q.value.trim();
+    if (!v) return;
+    const hit = NAMES.get(v.toLowerCase());
+    location.hash = hit ? playerHref(hit) : `#/player/${encodeURIComponent(v)}`;
+    q.value = ""; close(); q.blur();
+  });
+  box.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the box while clicking
+  box.addEventListener("click", (e) => { const a = e.target.closest('[role="option"]'); if (a) { e.preventDefault(); open(Number(a.id.slice(5))); } });
+  box.addEventListener("mousemove", (e) => { const a = e.target.closest('[role="option"]'); if (a) setActive(Number(a.id.slice(5))); });
+  q.addEventListener("blur", () => setTimeout(close, 0));
+  // "/" jumps to search from anywhere that isn't a text field
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault(); q.focus();
+  });
+}
+
 function managerPage(p, managed) {
   const ringTours = D.tournaments.filter((t) => t.rings.includes(p));
   const alts = D.alts[p] || [];
@@ -867,19 +991,7 @@ fetch("data.json")
       ["#/compare", "Compare"],
       ["#/about", "About"],
     ].map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join("");
-    const names = [...D.stats.overall.map((x) => x.p), ...Object.values(D.alts).flat()].sort(byName);
-    document.getElementById("players").innerHTML = names.map((n) => `<option value="${esc(n)}">`).join("");
-    const q = document.getElementById("q");
-    const go = () => {
-      const v = q.value.trim();
-      if (!v) return;
-      const hit = NAMES.get(v.toLowerCase());
-      location.hash = hit ? playerHref(hit) : `#/player/${encodeURIComponent(v)}`;
-      q.value = "";
-      q.blur();
-    };
-    document.getElementById("search").addEventListener("submit", (e) => { e.preventDefault(); go(); });
-    q.addEventListener("change", () => { if (NAMES.has(q.value.trim().toLowerCase())) go(); });
+    initSearch();
     const updated = new Date(D.generated).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     document.getElementById("foot").textContent = `${D.settings.title}. Last updated ${updated}. Started by Ticken; data from Smogon monotype team tours.`;
     window.addEventListener("hashchange", route);
