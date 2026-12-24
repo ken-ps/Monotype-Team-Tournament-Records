@@ -429,8 +429,10 @@ body.on-color #search .slash { color: #fff; border-color: rgba(255,255,255,0.6);
 .ratings a:hover b { text-decoration: underline; }
 .ratings .chip { margin-top: 12px; }
 .minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.minis a { padding: 7px; color: #fff; text-decoration: none; }
-.minis a > span { display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; height: 100%; border: 2px solid #fff; padding: 12px; }
+.minis a { padding: 7px; background: #2a2f38; color: #fff; text-decoration: none; }
+[data-theme="light"] .minis a { background: var(--sf); color: var(--tx); }
+.minis a > span { display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; height: 100%; border: 2px solid #6b7280; padding: 12px; }
+[data-theme="light"] .minis a > span { border-color: var(--rs); }
 .minis b { font-size: 38px; }
 .minis strong { display: block; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
 .minis a:hover strong { text-decoration: underline; }

@@ -393,7 +393,7 @@ function neighborsHtml(p) {
   const from = Math.max(0, Math.min(i - 3, st.length - 7));
   const near = st.slice(from, from + 7).filter((x) => x.p !== p);
   if (!near.length) return "";
-  return `<section class="sec"><h2 class="d big-h">Ranking neighbors</h2><div class="minis">${near.map((x) => `<a href="${playerHref(x.p)}" style="background:${cardInfo(x.p).color}"><span><b class="d">#${x.k}</b><span><strong>${esc(x.p)}</strong>${x.w}–${x.l}</span></span></a>`).join("")}</div></section>`;
+  return `<section class="sec"><h2 class="d big-h">Ranking neighbors</h2><div class="minis">${near.map((x) => `<a href="${playerHref(x.p)}"><span><b class="d">#${x.k}</b><span><strong>${esc(x.p)}</strong>${x.w}–${x.l}</span></span></a>`).join("")}</div></section>`;
 }
 const STAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6-5.900-3.300-5.900 3.300 1.300-6.600L2.500 9l6.600-.800z"></path></svg>';
 function ratingsHtml(ranks) {
