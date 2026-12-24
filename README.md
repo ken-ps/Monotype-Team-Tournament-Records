@@ -11,12 +11,12 @@ You can do all of this on the GitHub website.
 1. **Add the results.** In `data/results/`, choose **Add file → Create new file** and name it after the series and edition, for example `MPL-XIII.csv`. Paste in one row per player:
 
    ```csv
-   player,smogon_id,team,price,round,wins,losses
-   Azick,468541,Mesagoza Mega Sols,16500,,8,1
-   Fusien,502342,Mesagoza Mega Sols,15500,,7,2
+   smogon_id,player,team,price,round,wins,losses
+   468541,Azick,Mesagoza Mega Sols,16500,,8,1
+   502342,Fusien,Mesagoza Mega Sols,15500,,7,2
    ```
 
-   - `player` is their current Smogon username. `smogon_id` is the number at the end of their profile address: `smogon.com/forums/members/azick.468541/` is `468541`. Every player needs one, or the update stops and names who's missing.
+   - `smogon_id` is the number at the end of their profile address: `smogon.com/forums/members/azick.468541/` is `468541`. Every player needs one, or the update stops and names who's missing. `player` is their current Smogon username.
    - The ID decides who someone is. If they've changed their username, just use the new one: the site switches to it everywhere and keeps the old name as an alt.
    - `price` is the auction price and `round` is the draft round. Fill in whichever the tournament used and leave the other blank, or leave both blank (as WCoP does).
    - Type names as they appear in the tournament. Capitalisation doesn't matter.
@@ -25,7 +25,7 @@ You can do all of this on the GitHub website.
 2. **Add the managers.** In `data/managers.csv`, add one row per manager, with their Smogon ID:
 
    ```csv
-   MPL-XIII,Mesagoza Mega Sols,Rio Vidal,305839
+   305839,Rio Vidal,MPL-XIII,Mesagoza Mega Sols
    ```
 
    The ID can be left blank for a manager who also played in that tournament.
@@ -57,9 +57,9 @@ You can do all of this on the GitHub website.
 | To… | Edit |
 | --- | --- |
 | Rename someone between tournaments, or link an alt | `data/aliases.csv`: add `old name,new name`, which is enough even if they've been renamed before |
-| Add a Smogon ID for someone from an older tournament | `data/smogon-ids.csv`: add `player,smogon_id`. For a second account, add another row with the same player; the first is the one linked |
+| Add a Smogon ID for someone from an older tournament | `data/smogon-ids.csv`: add `smogon_id,player`. For a second account, add another row with the same player; the first is the one linked |
 | Add a new kind of tournament | `data/series.csv`: add a row with a short id (no `-`), a full name, whether to show price and draft-round columns, and its colour (like `#d7192a`). Then add tournaments as above, e.g. `MSL-I.csv`. |
-| Add or fix managers | `data/managers.csv`: one row per manager with `tournament,team,manager,smogon_id`. The team must match a team in that tournament's results file. Managers of the winning team get a ring even if they didn't play. |
+| Add or fix managers | `data/managers.csv`: one row per manager with `smogon_id,manager,tournament,team`. The team must match a team in that tournament's results file. Managers of the winning team get a ring even if they didn't play. |
 | Fix a result | Edit the row in that tournament's results file |
 | Change the editors, links or history on the About page | `data/about.json` |
 | Switch scoring | `data/settings.json`: `"scoring": "sheet"` keeps the original spreadsheet's formula; `"wilson"` uses the standard Wilson lower bound |

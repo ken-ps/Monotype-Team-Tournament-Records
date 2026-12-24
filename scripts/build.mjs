@@ -161,8 +161,8 @@ const ignorePairs = new Set(
     : []
 );
 
-// managers.csv: tournament,team,manager,smogon_id. Managers of the winning team get a ring whether or not they played.
-const managerRows = fs.existsSync(path.join(DATA, "managers.csv")) ? readTable("managers.csv", ["tournament", "team", "manager"]) : [];
+// managers.csv: smogon_id,manager,tournament,team. Managers of the winning team get a ring whether or not they played.
+const managerRows = fs.existsSync(path.join(DATA, "managers.csv")) ? readTable("managers.csv", ["manager", "tournament", "team"]) : [];
 for (const m of managerRows) if (m.manager) noteSpelling(m.manager);
 
 // ---------- people ----------
@@ -202,9 +202,9 @@ for (const t of tours) for (const r of rawResults.get(t.id)) if (!isId(r.smogon_
 for (const m of managerRows) if (m.manager && !isId(m.smogon_id)) knownAs(m.manager);
 for (const a of aliasRows) if (a.name && a.main) knownAs(a.name);
 
-// smogon-ids.csv: player,smogon_id, for people from tournaments that have no IDs.
+// smogon-ids.csv: smogon_id,player, for people from tournaments that have no IDs.
 // Someone with two accounts can have two rows; the first is the one linked.
-const idRows = fs.existsSync(path.join(DATA, "smogon-ids.csv")) ? readTable("smogon-ids.csv", ["player", "smogon_id"]) : [];
+const idRows = fs.existsSync(path.join(DATA, "smogon-ids.csv")) ? readTable("smogon-ids.csv", ["smogon_id", "player"]) : [];
 for (const r of idRows) {
   const where = `line ${r._line}`;
   if (!r.player || !isId(r.smogon_id)) { err("smogon-ids.csv", `${where} needs a player and a Smogon ID number`); continue; }
@@ -220,11 +220,11 @@ function personFor(rel, line, name, id) {
   if (!p && !n) { p = addPerson(name); giveId(p, id); }
   else if (!p && !n.ids.length) { p = n; giveId(p, id); }
   else if (!p && lc(n.name) === k) {
-    err(rel, `${where}: ${name} already has the ID ${n.ids[0]}, not ${id}. Check the ID. If they've moved to a new account, add "${n.name},${id}" to smogon-ids.csv`);
+    err(rel, `${where}: ${name} already has the ID ${n.ids[0]}, not ${id}. Check the ID. If they've moved to a new account, add "${id},${n.name}" to smogon-ids.csv`);
     p = n;
   } else if (!p) {
     // someone new is using a name that a different account used to have
-    if (!ignorePairs.has([name, n.name].map(lc).sort().join("|"))) warn(rel, `${where}: ${name} (${id}) is counted as a new person, but ${n.name} (${n.ids[0]}) used to be called ${name}. If they're the same person, add "${n.name},${id}" to smogon-ids.csv. If not, add "${name},${n.name}" to not-duplicates.csv`);
+    if (!ignorePairs.has([name, n.name].map(lc).sort().join("|"))) warn(rel, `${where}: ${name} (${id}) is counted as a new person, but ${n.name} (${n.ids[0]}) used to be called ${name}. If they're the same person, add "${id},${n.name}" to smogon-ids.csv. If not, add "${name},${n.name}" to not-duplicates.csv`);
     p = addPerson(name); giveId(p, id);
   } else if (n && n !== p && lc(n.name) === k) {
     err(rel, `${where}: the ID ${id} belongs to ${p.name}, but ${name} is already someone else on the site. Check the ID. If they're the same person, add "${p.name},${name}" to aliases.csv. If ${name} is now called something else, add their new name there first`);
