@@ -2,6 +2,7 @@
 // No dependencies. Run: node scripts/build.mjs
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -475,4 +476,17 @@ if (errors.length) {
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, "site"), DIST, { recursive: true });
 fs.writeFileSync(path.join(DIST, "data.json"), JSON.stringify(out));
+// tag each file with a hash of its contents, so browsers fetch the new one as soon as it changes
+const tagged = (name) => `${name}?v=${createHash("sha256").update(fs.readFileSync(path.join(DIST, name))).digest("hex").slice(0, 10)}`;
+const retag = (file, names) => {
+  const at = path.join(DIST, file);
+  let text = fs.readFileSync(at, "utf8");
+  for (const name of names) {
+    if (text.split(`"${name}"`).length !== 2) throw new Error(`Expected "${name}" once in site/${file}`);
+    text = text.replace(`"${name}"`, `"${tagged(name)}"`);
+  }
+  fs.writeFileSync(at, text);
+};
+retag("app.js", ["data.json"]); // before app.js itself is tagged, so new data gives it a new tag too
+retag("index.html", ["style.css", "features.js", "app.js"]);
 console.log(`\nBuilt dist/ (${(fs.statSync(path.join(DIST, "data.json")).size / 1024).toFixed(0)} KB of data)`);

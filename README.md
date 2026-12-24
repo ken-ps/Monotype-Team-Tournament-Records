@@ -102,7 +102,7 @@ python3 -m http.server 8000 --directory dist        # then open http://localhost
 ## How it's put together
 
 - `data/`: the only thing editors touch.
-- `scripts/build.mjs`: reads the CSVs, checks them, computes every leaderboard, and writes `dist/data.json`. No dependencies.
+- `scripts/build.mjs`: reads the CSVs, checks them, computes every leaderboard, and writes `dist/data.json`. It also adds a version tag to each file the page loads, so visitors get updates without a hard refresh. No dependencies.
 - `site/`: the static front end (`index.html`, `app.js`, `style.css`). It reads `data.json` and draws the pages in the browser.
 - `.github/workflows/`: runs the build on every push and publishes `dist/` to GitHub Pages.
 
