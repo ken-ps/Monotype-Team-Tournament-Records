@@ -1,4 +1,5 @@
 {
   "title": "Monotype Team Tour Records",
-  "scoring": "sheet"
+  "scoring": "sheet",
+  "without_smogon_ids": ["MPL-I", "MPL-II", "MPL-III", "MPL-IV", "MPL-V", "MPL-VI", "MPL-VII", "MPL-VIII", "MWP-I", "MWP-II", "MWP-III", "MWP-IV", "WCoP-I", "WCoP-II", "WCoP-III", "MPL-IX", "MWP-V", "MPL-X", "MWP-VI", "MPL-XI", "MWP-VII", "MPL-XII", "MCL-I"]
 }
