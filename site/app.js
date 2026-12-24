@@ -666,7 +666,7 @@ function leaderboardPage(seriesId) {
   const blocks = rows.length ? `<div class="blocks" style="margin-top:40px">
     ${block("Most wins", mw.w, mwP, mwP.length > 1 ? `Best record: ${mw.w}–${mw.l}` : `${mw.w}–${mw.l} over ${mw.t} ${mw.t === 1 ? "tour" : "tours"}`)}
     ${ringList.length ? block("Most rings", ringTop, ringP, "", "gold") : block("Most rings", "–", null, "No winners recorded yet")}
-    ${block("Most tours", mt.t, mtP, mt.t === ts.length ? (mtP.length > 1 ? "Played every edition on record" : "Has played every edition on record") : `Of ${ts.length} on record`)}
+    ${block("Most tours", mt.t, mtP, mt.t === ts.length ? "" : `Of ${ts.length} on record`)}
     ${block("Top score", fmtInt(top.s), topP, topP.length > 1 ? `${top.w}–${top.l}` : `${top.w}–${top.l}, ${fmtPct(top.w, top.l)} win rate`)}
   </div>` : "";
   const latest = tourOf(D.latest);
