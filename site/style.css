@@ -429,8 +429,22 @@ body.on-color #search .slash { color: #fff; border-color: rgba(255,255,255,0.6);
 .ratings a:hover b { text-decoration: underline; }
 .ratings .chip { margin-top: 12px; }
 .minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.minis a { padding: 7px; background: #dccfb4; color: #0e1014; text-decoration: none; }
-.minis a > span { display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; height: 100%; border: 2px solid #6b5d45; padding: 12px; }
+/* one colour per place in the row, in spectrum order: pale on the dark page, deep on the light one */
+.minis a { padding: 7px; background: var(--c); color: #0e1014; text-decoration: none; }
+[data-theme="light"] .minis a { color: #fff; }
+.minis a:nth-child(1) { --c: #efd3da; --e: #85596a; } /* blush / mulberry */
+[data-theme="light"] .minis a:nth-child(1) { --c: #4d2e3c; --e: #e2b9c5; }
+.minis a:nth-child(2) { --c: #f3e6ae; --e: #7a6a24; } /* butter / dark gold */
+[data-theme="light"] .minis a:nth-child(2) { --c: #54480f; --e: #e6d58c; }
+.minis a:nth-child(3) { --c: #bfe0de; --e: #3d6b6c; } /* aqua / petrol */
+[data-theme="light"] .minis a:nth-child(3) { --c: #17454a; --e: #9fcfce; }
+.minis a:nth-child(4) { --c: #aed6ea; --e: #3b6b7f; } /* sky / dusty cyan */
+[data-theme="light"] .minis a:nth-child(4) { --c: #3f7280; --e: #c4e1e8; }
+.minis a:nth-child(5) { --c: #c5cef0; --e: #4d5a8c; } /* periwinkle / midnight */
+[data-theme="light"] .minis a:nth-child(5) { --c: #232b52; --e: #aab6e6; }
+.minis a:nth-child(6) { --c: #d8d0e8; --e: #645a80; } /* lilac / dusk */
+[data-theme="light"] .minis a:nth-child(6) { --c: #3a3550; --e: #c3b9dc; }
+.minis a > span { display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; height: 100%; border: 2px solid var(--e); padding: 12px; }
 .minis b { font-size: 38px; }
 .minis strong { display: block; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
 .minis a:hover strong { text-decoration: underline; }
