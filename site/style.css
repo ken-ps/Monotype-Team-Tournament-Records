@@ -483,3 +483,11 @@ body.on-color #search .slash { color: #fff; border-color: rgba(255,255,255,0.6);
   .ratings a { grid-template-columns: 92px minmax(0, 1fr) 54px 48px; gap: 10px; }
   .minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* standings: pick a team to show its roster */
+[data-t="teams"] tbody tr { cursor: pointer; }
+[data-t="teams"] tbody tr.on { background: var(--sf); }
+[data-t="teams"] tbody tr.on > :first-child { box-shadow: inset 4px 0 0 var(--tx); }
+.pick { all: unset; cursor: pointer; font-weight: 700; white-space: normal; }
+[data-t="teams"] tbody tr:hover .pick { text-decoration: underline; text-underline-offset: 3px; }
+.pick:focus-visible { outline: 3px solid var(--tx); outline-offset: 2px; }
+[data-team] { scroll-margin-top: 16px; }
