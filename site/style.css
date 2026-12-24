@@ -413,6 +413,12 @@ body.on-color #search .slash { color: #fff; border-color: rgba(255,255,255,0.6);
 .pcard svg a:hover rect { opacity: 0.75; }
 .pcard > div { container-type: inline-size; }
 .page-head .pcard h1 { font-size: clamp(26px, calc(100cqw / (var(--len) * 0.54)), 60px); line-height: 0.95; overflow-wrap: anywhere; }
+.pcard .won { color: #ffd23f; fill: #ffd23f; }
+.pcard svg text.won { fill: #ffd23f; }
+.pc-won { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 12px 0 0; padding: 0; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.pc-won a { display: inline-flex; align-items: center; gap: 5px; color: #ffd23f; text-decoration: none; white-space: nowrap; }
+.pc-won a:hover { text-decoration: underline; }
+.pcard .pc-won svg { flex: none; width: 17px; height: 17px; margin: 0; fill: currentColor; }
 .pc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; line-height: 1.25; }
 .pc-stats > div { background: #fff; color: #0b0d10; padding: 10px 14px; }
 .pc-stats > div b { display: block; font-size: 27px; font-weight: 800; }
