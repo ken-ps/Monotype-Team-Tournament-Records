@@ -247,10 +247,10 @@ function mountPicker(q, box, st, scope, current, choose) {
       shown = people.map((m) => {
         const [r, name] = m.keys.map(([n, k]) => [rank(k, v), n]).sort((a, b) => a[0] - b[0])[0];
         return { p: m.p, r, g: m.g, alt: name === m.p ? null : name, out: !here.has(m.p) };
-      }).filter((m) => m.r < 9).sort((a, b) => a.out - b.out || a.r - b.r || b.g - a.g || byName(a.p, b.p)).slice(0, 8);
+      }).filter((m) => m.r < 9).sort((a, b) => a.r - b.r || a.out - b.out || b.g - a.g || byName(a.p, b.p)).slice(0, 8);
     }
     box.innerHTML = shown.map((m, i) => {
-      const h = here.get(m.p), meta = h ? `${ordinal(h.i + 1)} · ${h.x.w}–${h.x.l}` : `no ${scope} record, opens all-time`;
+      const h = here.get(m.p), meta = h ? `${ordinal(h.i + 1)} · ${h.x.w}–${h.x.l}` : `no ${scope} record yet`;
       return `<div id="racer-${i}" role="option" aria-selected="false"><b>${esc(m.p)}</b><span>${esc(m.alt ? `played as ${m.alt} · ${meta}` : meta)}</span></div>`;
     }).join("") || `<p class="sg-none">${esc(`No player matches “${q.value.trim()}”.`)}</p>`;
     box.hidden = false;
@@ -262,7 +262,6 @@ function mountPicker(q, box, st, scope, current, choose) {
     const m = shown[i];
     if (!m) return;
     close();
-    if (m.out) { location.hash = raceHref("All-time", m.p); return; }
     choose(m.p);
     q.blur();
   };
@@ -290,7 +289,9 @@ function racePage(scopeArg, who) {
   const active = activePlayers();
   const asked = who ? NAMES.get(who.toLowerCase()) || who : null;
   const near = closestRace(scope, active);
-  let me = (asked && st.find((x) => x.p === asked)) || st.find((x) => near && x.p === near.x.p) || st[1];
+  // anyone in the records can race for any table; with no games there they start from 0–0
+  const entry = (p) => st.find((x) => x.p === p) || (D.stats.overall.some((x) => x.p === p) ? { p, w: 0, l: 0, s: 0 } : null);
+  let me = (asked && entry(asked)) || st.find((x) => near && x.p === near.x.p) || st[1];
   const missing = asked && me.p !== asked ? asked : null;
   const close = ["All-time", ...activeTiers()].map((x) => closestRace(x, active)).filter(Boolean).sort((a, b) => a.k - b.k).slice(0, 4);
   return {
@@ -298,8 +299,8 @@ function racePage(scopeArg, who) {
     nav: "#/race",
     html: `<div class="wrap page-head">
       <h1 class="d race-h">Race for 1st ${scope === "All-time" ? "all-time" : `in ${esc(scope)}`}</h1>
-      <div class="chips" style="margin-top:24px" aria-label="Table">${scopes.map((x) => `<a class="chip" href="${raceHref(x)}"${x === scope ? ' aria-current="page"' : ""}>${esc(x)}</a>`).join("")}</div>
-      ${missing ? `<p class="sub" style="margin-top:18px">${esc(missing)} has no ${esc(scope)} record yet.</p>` : ""}
+      <div class="chips" style="margin-top:24px" aria-label="Table">${scopes.map((x) => `<a class="chip" data-scope="${esc(x)}" href="${raceHref(x, asked && !missing ? asked : null)}"${x === scope ? ' aria-current="page"' : ""}>${esc(x)}</a>`).join("")}</div>
+      ${missing ? `<p class="sub" style="margin-top:18px">No player called “${esc(missing)}” in the records.</p>` : ""}
       <div class="race">
         <section class="lanes" aria-label="Standings" data-lanes></section>
         <section class="race-me">
@@ -322,20 +323,22 @@ function racePage(scopeArg, who) {
         mine.s = scoreOf(mine.w, mine.l);
         const order = [...st.filter((x) => x !== me), mine].sort((a, b) => b.s - a.s || byName(a.p, b.p));
         const place = order.indexOf(mine) + 1, max = Math.max(order[0].s, 1);
-        const lane = (x, i) => `<button type="button" data-p="${esc(x.p)}" aria-pressed="${x === mine}"><b class="d">${i + 1}</b><span class="ln"><span><strong>${esc(x.p)}</strong><span>${x.w}–${x.l}</span></span><i><i style="width:${Math.max(1, Math.min(100, (100 * x.s) / max))}%"></i></i></span><b>${fmtInt(x.s)}</b></button>`;
-        lanes.innerHTML = order.slice(0, 7).map(lane).join("") + (place > 7 ? `<p class="gap" aria-hidden="true">⋯</p>${lane(mine, place - 1)}` : "");
+        const none = !(mine.w + mine.l); // nothing played yet, so no place either
+        const lane = (x, i) => `<button type="button" data-p="${esc(x.p)}" aria-pressed="${x === mine}"><b class="d">${none && x === mine ? "–" : i + 1}</b><span class="ln"><span><strong>${esc(x.p)}</strong><span>${x.w}–${x.l}</span></span><i><i style="width:${Math.max(1, Math.min(100, (100 * x.s) / max))}%"></i></i></span><b>${none && x === mine ? "–" : fmtInt(x.s)}</b></button>`;
+        lanes.innerHTML = order.filter((x) => !none || x !== mine).slice(0, 7).map(lane).join("") + (place > 7 || none ? `<p class="gap" aria-hidden="true">⋯</p>${lane(mine, place - 1)}` : "");
         $("[data-vw]").textContent = w; $("[data-vl]").textContent = l;
-        $("[data-now]").textContent = `Now ${ordinal(st.indexOf(me) + 1)} of ${st.length}, ${me.w}–${me.l}`;
-        $("[data-place]").textContent = ordinal(place);
-        $("[data-at]").textContent = `at ${mine.w}–${mine.l}, score ${fmtInt(mine.s)}`;
+        $("[data-now]").textContent = st.includes(me) ? `Now ${ordinal(st.indexOf(me) + 1)} of ${st.length}, ${me.w}–${me.l}` : `No ${scope} games yet`;
+        $("[data-place]").textContent = none ? "0–0" : ordinal(place);
+        $("[data-at]").textContent = none ? "Not ranked yet. Move the sliders to see where they'd land." : `at ${mine.w}–${mine.l}, score ${fmtInt(mine.s)}`;
         const k = me === st[0] ? 0 : winsToPass(me, top);
-        $("[data-need]").textContent = me === st[0] ? "Holding 1st" : k == null ? "1st is out of reach on wins alone" : k <= 1 ? "1 win takes 1st" : `${k} straight wins takes 1st`;
+        $("[data-need]").textContent = me === st[0] ? "Holding 1st" : k == null ? "1st is out of reach on wins alone" : k <= 1 ? "1 win takes 1st" : `${k} straight wins take 1st`;
       };
       const choose = (p) => {
-        const x = st.find((y) => y.p === p);
+        const x = entry(p);
         if (!x) return;
         me = x; rw.value = 0; rl.value = 0; pick.value = x.p;
         try { history.replaceState(null, "", raceHref(scope, x.p)); } catch (e) { /* the address just won't update */ }
+        for (const a of root.querySelectorAll("[data-scope]")) a.href = raceHref(a.dataset.scope, x.p); // stay with this player across tiers
         draw();
       };
       pick.value = me.p;
