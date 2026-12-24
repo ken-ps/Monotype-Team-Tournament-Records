@@ -80,9 +80,17 @@ for (const a of aliasRows) {
     err("aliases.csv", `"${a.name}" is listed as an alt of both "${aliasToMain.get(k)}" and "${a.main}"`);
   aliasToMain.set(k, a.main);
 }
+// follow chains, so "A,B" then "B,C" makes both A and B alts of C
+for (const k of aliasToMain.keys()) {
+  const seen = new Set([k]);
+  let main = aliasToMain.get(k);
+  while (aliasToMain.has(main.toLowerCase()) && !seen.has(main.toLowerCase())) { seen.add(main.toLowerCase()); main = aliasToMain.get(main.toLowerCase()); }
+  if (seen.has(main.toLowerCase()) && main.toLowerCase() !== k) { err("aliases.csv", `"${main}" goes round in a circle. Each name should lead to one current name`); break; }
+  aliasToMain.set(k, main);
+}
 // mains are case-insensitive too; the main's own spelling wins
 const mainSpelling = new Map();
-for (const m of new Set(aliasRows.map((a) => a.main))) mainSpelling.set(m.toLowerCase(), m);
+for (const m of new Set(aliasToMain.values())) mainSpelling.set(m.toLowerCase(), m);
 
 const spellings = new Map(); // lower -> Map(spelling -> count)
 function noteSpelling(name) {
@@ -91,7 +99,7 @@ function noteSpelling(name) {
   const m = spellings.get(k);
   m.set(name, (m.get(name) || 0) + 1);
 }
-function resolve(name) {
+function writtenAs(name) {
   const k = name.toLowerCase();
   if (aliasToMain.has(k)) return aliasToMain.get(k);
   if (mainSpelling.has(k)) return mainSpelling.get(k);
@@ -127,6 +135,9 @@ for (const id of resultFiles) {
   tours.push({ id, series: s, edition: id.slice(dash + 1), winner: "", extras: "", notes: "" });
 }
 
+// tournaments recorded before Smogon IDs were required
+const idExempt = new Set(settings.without_smogon_ids || []);
+
 // read results (two passes: collect spellings, then resolve)
 const rawResults = new Map();
 for (const t of tours) {
@@ -140,7 +151,111 @@ for (const t of tours) {
     if (!r.team) warn(rel, `line ${r._line} (${r.player}) has no team`);
     noteSpelling(r.player);
   }
+  if (rows.length && !("smogon_id" in rows[0]) && !idExempt.has(t.id)) err(rel, `missing column "smogon_id" in the first row. New tournaments need each player's current Smogon username and ID`);
   rawResults.set(t.id, rows.filter((r) => r.player));
+}
+
+const ignorePairs = new Set(
+  fs.existsSync(path.join(DATA, "not-duplicates.csv"))
+    ? readTable("not-duplicates.csv", ["name_a", "name_b"]).map((r) => [r.name_a, r.name_b].map((s) => s.toLowerCase()).sort().join("|"))
+    : []
+);
+
+// managers.csv: smogon_id,manager,tournament,team. Managers of the winning team get a ring whether or not they played.
+const managerRows = fs.existsSync(path.join(DATA, "managers.csv")) ? readTable("managers.csv", ["manager", "tournament", "team"]) : [];
+for (const m of managerRows) if (m.manager) noteSpelling(m.manager);
+
+// ---------- people ----------
+// A Smogon ID never changes, so it decides who someone is; the username beside it is only what they were called.
+// Rows without an ID (older tournaments) go by name, using aliases.csv.
+// When someone's ID turns up with a new username, they take that name and the old one becomes an alt.
+const isId = (v) => /^[1-9]\d*$/.test(v || "");
+const byKey = new Map();  // name as resolved by aliases.csv -> person
+const byAny = new Map();  // every name someone is known by -> person
+const byId = new Map();   // Smogon ID -> person
+const lc = (v) => v.toLowerCase();
+function addPerson(name) {
+  const p = { name, ids: [], link: null, old: new Map() };
+  if (!byKey.has(lc(name))) byKey.set(lc(name), p);
+  byAny.set(lc(name), p);
+  return p;
+}
+function knownAs(name) {
+  const key = writtenAs(name);
+  const p = byKey.get(lc(key)) || addPerson(key);
+  byAny.set(lc(name), p);
+  return p;
+}
+function giveId(p, id) { p.ids.push(id); byId.set(id, p); }
+function rename(p, name) {
+  p.old.set(lc(p.name), p.name);
+  p.old.delete(lc(name));
+  p.name = name;
+  if (!byKey.has(lc(name))) byKey.set(lc(name), p);
+  byAny.set(lc(name), p);
+}
+const resolve = (name) => { const key = writtenAs(name); return (byKey.get(lc(key)) || { name: key }).name; };
+// within one tournament, the names used in its own files come first
+const resolveIn = (t, name) => (t && t.entered.has(lc(name)) ? t.entered.get(lc(name)).name : resolve(name));
+
+for (const t of tours) for (const r of rawResults.get(t.id)) if (!isId(r.smogon_id)) knownAs(r.player);
+for (const m of managerRows) if (m.manager && !isId(m.smogon_id)) knownAs(m.manager);
+for (const a of aliasRows) if (a.name && a.main) knownAs(a.name);
+
+// smogon-ids.csv: smogon_id,player, for people from tournaments that have no IDs.
+// Someone with two accounts can have two rows; the first is the one linked.
+const idRows = fs.existsSync(path.join(DATA, "smogon-ids.csv")) ? readTable("smogon-ids.csv", ["smogon_id", "player"]) : [];
+for (const r of idRows) {
+  const where = `line ${r._line}`;
+  if (!r.player || !isId(r.smogon_id)) { err("smogon-ids.csv", `${where} needs a player and a Smogon ID number`); continue; }
+  const p = knownAs(r.player), id = Number(r.smogon_id), owner = byId.get(id);
+  if (owner && owner !== p) { warn("smogon-ids.csv", `${where}: ${p.name} and ${owner.name} have the same ID (${id}). If they're the same person, add one to aliases.csv`); continue; }
+  if (!owner) giveId(p, id);
+}
+
+function personFor(rel, line, name, id) {
+  const k = lc(name), where = `line ${line}`;
+  let p = byId.get(id);
+  const n = byAny.get(k);
+  if (!p && !n) { p = addPerson(name); giveId(p, id); }
+  else if (!p && !n.ids.length) { p = n; giveId(p, id); }
+  else if (!p && lc(n.name) === k) {
+    err(rel, `${where}: ${name} already has the ID ${n.ids[0]}, not ${id}. Check the ID. If they've moved to a new account, add "${id},${n.name}" to smogon-ids.csv`);
+    p = n;
+  } else if (!p) {
+    // someone new is using a name that a different account used to have
+    if (!ignorePairs.has([name, n.name].map(lc).sort().join("|"))) warn(rel, `${where}: ${name} (${id}) is counted as a new person, but ${n.name} (${n.ids[0]}) used to be called ${name}. If they're the same person, add "${id},${n.name}" to smogon-ids.csv. If not, add "${name},${n.name}" to not-duplicates.csv`);
+    p = addPerson(name); giveId(p, id);
+  } else if (n && n !== p && lc(n.name) === k) {
+    err(rel, `${where}: the ID ${id} belongs to ${p.name}, but ${name} is already someone else on the site. Check the ID. If they're the same person, add "${p.name},${name}" to aliases.csv. If ${name} is now called something else, add their new name there first`);
+  } else if (n !== p) rename(p, name);
+  else if (lc(p.name) !== k && p.old.has(k)) rename(p, name); // went back to a name they had before
+  p.link = id;
+  return p;
+}
+// oldest tournament first, so the newest username wins
+for (const t of tours) {
+  const rel = `results/${t.id}.csv`;
+  t.entered = new Map();
+  const seenIds = new Map();
+  for (const r of rawResults.get(t.id)) {
+    if (!isId(r.smogon_id)) {
+      if ("smogon_id" in r && (r.smogon_id || !idExempt.has(t.id))) err(rel, `line ${r._line} (${r.player}) needs a Smogon ID: the number at the end of their profile address`);
+      continue;
+    }
+    const id = Number(r.smogon_id);
+    if (seenIds.has(id)) err(rel, `line ${r._line}: ${r.player} and ${seenIds.get(id)} have the same Smogon ID (${id})`);
+    else t.entered.set(lc(r.player), personFor(rel, r._line, r.player, id));
+    seenIds.set(id, r.player);
+  }
+  for (const m of managerRows) {
+    if (m.tournament !== t.id || !m.manager) continue;
+    if (isId(m.smogon_id)) {
+      const already = t.entered.get(lc(m.manager));
+      if (already && !already.ids.includes(Number(m.smogon_id))) err("managers.csv", `line ${m._line}: ${m.manager}'s ID doesn't match the one in ${rel}`);
+      else t.entered.set(lc(m.manager), personFor("managers.csv", m._line, m.manager, Number(m.smogon_id)));
+    } else if (m.smogon_id || (!idExempt.has(t.id) && !t.entered.has(lc(m.manager)))) err("managers.csv", `line ${m._line} (${m.manager}) needs a Smogon ID: the number at the end of their profile address`);
+  }
 }
 
 for (const t of tours) {
@@ -148,7 +263,7 @@ for (const t of tours) {
   const seen = new Map();
   t.rows = [];
   for (const r of rawResults.get(t.id)) {
-    const main = resolve(r.player);
+    const main = resolveIn(t, r.player);
     if (seen.has(main)) err(rel, `"${r.player}" (line ${r._line}) is the same player as "${seen.get(main)}"; each player should appear once per tournament`);
     seen.set(main, r.player);
     t.rows.push({
@@ -169,7 +284,7 @@ for (const t of tours) {
   if (!t.winner) warn("tournaments.csv", `${t.id}: no winner set, so nobody gets a ring for it yet`);
   t.ringHolders = t.winner ? t.rows.filter((r) => r.team === t.winner).map((r) => r.player) : [];
   for (const x of t.extras.split(";").map((s) => s.trim()).filter(Boolean)) {
-    const m = resolve(x);
+    const m = resolveIn(t, x);
     if (!spellings.has(x.toLowerCase()) && !aliasToMain.has(x.toLowerCase())) warn("tournaments.csv", `${t.id}: extra ring holder "${x}" hasn't played in any tournament`);
     t.ringHolders.push(m);
   }
@@ -181,7 +296,7 @@ const tierResults = [];
 // players confirmed to have tier games in a tournament without a row in its results file
 const tierOnly = new Set(
   fs.existsSync(path.join(DATA, "tier-only-players.csv"))
-    ? readTable("tier-only-players.csv", ["tournament", "player"]).map((r) => `${r.tournament}|${resolve(r.player)}`)
+    ? readTable("tier-only-players.csv", ["tournament", "player"]).map((r) => `${r.tournament}|${resolveIn(tourById.get(r.tournament), r.player)}`)
     : []
 );
 for (const f of listFiles("tiers")) {
@@ -196,16 +311,13 @@ for (const f of listFiles("tiers")) {
     const tier = tierLookup.get(r.tier.toLowerCase());
     if (!tier) { err(rel, `line ${r._line}: tier "${r.tier}" isn't in tiers.csv (add it there if it's new)`); continue; }
     if (!isInt(r.wins) || !isInt(r.losses)) { err(rel, `line ${r._line} (${r.player}): wins and losses must be whole numbers`); continue; }
-    const main = resolve(r.player);
+    const main = resolveIn(t, r.player);
     if (!players.has(main) && !tierOnly.has(`${id}|${main}`)) warn(rel, `line ${r._line}: "${r.player}" isn't in results/${id}.csv. If that's right, add "${id},${r.player}" to tier-only-players.csv`);
     tierResults.push([id, main, tier, Number(r.wins), Number(r.losses)]);
   }
 }
 
 // ---------- managers ----------
-// managers.csv: tournament,team,manager. Managers of the winning team get a ring whether or not they played.
-const managerRows = fs.existsSync(path.join(DATA, "managers.csv")) ? readTable("managers.csv", ["tournament", "team", "manager"]) : [];
-for (const m of managerRows) if (m.manager) noteSpelling(m.manager);
 for (const t of tours) t.managers = {};
 for (const m of managerRows) {
   const where = `line ${m._line}`;
@@ -213,7 +325,7 @@ for (const m of managerRows) {
   const t = tourById.get(m.tournament);
   if (!t) { err("managers.csv", `${where}: tournament "${m.tournament}" isn't in tournaments.csv`); continue; }
   if (!t.teams.some((x) => x.name === m.team)) { err("managers.csv", `${where}: "${m.team}" isn't a team in results/${t.id}.csv`); continue; }
-  const main = resolve(m.manager);
+  const main = resolveIn(t, m.manager);
   const list = (t.managers[m.team] ||= []);
   if (list.includes(main)) { warn("managers.csv", `${where}: ${m.manager} is listed twice for ${t.id} ${m.team}`); continue; }
   list.push(main);
@@ -221,21 +333,11 @@ for (const m of managerRows) {
 }
 for (const t of tours) t.ringHolders = [...new Set(t.ringHolders)];
 
-// ---------- Smogon profiles ----------
-// smogon-ids.csv: player,smogon_id. The id is the number in the person's Smogon profile address.
+// ---------- Smogon profile links ----------
 const smogon = {};
-const smogonOwner = new Map();
-const knownPeople = new Set(tours.flatMap((t) => [...t.rows.map((r) => r.player), ...Object.values(t.managers).flat()]));
-for (const r of fs.existsSync(path.join(DATA, "smogon-ids.csv")) ? readTable("smogon-ids.csv", ["player", "smogon_id"]) : []) {
-  const where = `line ${r._line}`;
-  if (!r.player || !/^[1-9]\d*$/.test(r.smogon_id || "")) { err("smogon-ids.csv", `${where} needs a player and a Smogon ID number`); continue; }
-  const main = resolve(r.player), id = Number(r.smogon_id);
-  if (!knownPeople.has(main)) { warn("smogon-ids.csv", `${where}: "${r.player}" isn't a player or manager in any tournament`); continue; }
-  if (smogon[main] && smogon[main] !== id) { warn("smogon-ids.csv", `${where}: ${main} already has the ID ${smogon[main]}, so ${id} is ignored`); continue; }
-  if (smogonOwner.has(id) && smogonOwner.get(id) !== main) warn("smogon-ids.csv", `${where}: ${main} and ${smogonOwner.get(id)} have the same ID (${id}). If they're the same person, add one to aliases.csv`);
-  smogon[main] = id;
-  smogonOwner.set(id, main);
-}
+const everyone = new Set(tours.flatMap((t) => [...t.rows.map((r) => r.player), ...Object.values(t.managers).flat()]));
+for (const p of new Set(byId.values())) if (everyone.has(p.name)) smogon[p.name] = p.link || p.ids[0];
+for (const r of idRows) if (r.player && !everyone.has(resolve(r.player))) warn("smogon-ids.csv", `line ${r._line}: "${r.player}" isn't a player or manager in any tournament`);
 
 // ---------- possible duplicate players ----------
 function lev(a, b) {
@@ -247,11 +349,6 @@ function lev(a, b) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-const ignorePairs = new Set(
-  fs.existsSync(path.join(DATA, "not-duplicates.csv"))
-    ? readTable("not-duplicates.csv", ["name_a", "name_b"]).map((r) => [r.name_a, r.name_b].map((s) => s.toLowerCase()).sort().join("|"))
-    : []
-);
 const allMains = [...new Set(tours.flatMap((t) => t.rows.map((r) => r.player)))];
 const allPeople = [...new Set([...allMains, ...tours.flatMap((t) => Object.values(t.managers).flat())])];
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -328,10 +425,13 @@ for (const tier of tierNames) {
 }
 
 const alts = {};
-for (const [k, main] of aliasToMain) {
-  const spelled = aliasRows.find((a) => a.name.toLowerCase() === k).name;
-  (alts[main] ||= []).push(spelled);
-}
+const addAlt = (main, alt) => {
+  const list = (alts[main] ||= []);
+  if (lc(alt) !== lc(main) && !list.some((x) => lc(x) === lc(alt))) list.push(alt);
+};
+for (const [k, main] of aliasToMain) addAlt(resolve(main), aliasRows.find((a) => a.name.toLowerCase() === k).name);
+for (const p of new Set([...byKey.values(), ...byId.values()])) for (const o of p.old.values()) addAlt(p.name, o);
+for (const k of Object.keys(alts)) if (!alts[k].length) delete alts[k];
 
 const extra = {};
 if (fs.existsSync(path.join(DATA, "extra/hidden-type-usage.csv")))

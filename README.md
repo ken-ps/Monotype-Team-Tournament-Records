@@ -11,16 +11,26 @@ You can do all of this on the GitHub website.
 1. **Add the results.** In `data/results/`, choose **Add file → Create new file** and name it after the series and edition, for example `MPL-XIII.csv`. Paste in one row per player:
 
    ```csv
-   player,team,price,round,wins,losses
-   Azick,Mesagoza Mega Sols,16500,,8,1
-   Fusien,Mesagoza Mega Sols,15500,,7,2
+   smogon_id,player,team,price,round,wins,losses
+   468541,Azick,Mesagoza Mega Sols,16500,,8,1
+   502342,Fusien,Mesagoza Mega Sols,15500,,7,2
    ```
 
+   - `smogon_id` is the number at the end of their profile address: `smogon.com/forums/members/azick.468541/` is `468541`. Every player needs one, or the update stops and names who's missing. `player` is their current Smogon username.
+   - The ID decides who someone is. If they've changed their username, just use the new one: the site switches to it everywhere and keeps the old name as an alt.
    - `price` is the auction price and `round` is the draft round. Fill in whichever the tournament used and leave the other blank, or leave both blank (as WCoP does).
-   - Type names as they appear in the tournament. Alts are matched to the player's main name automatically (see `aliases.csv`), and capitalisation doesn't matter.
+   - Type names as they appear in the tournament. Capitalisation doesn't matter.
    - Spreadsheet apps can export straight to CSV: **File → Download → Comma-separated values**.
 
-2. **Record the winner.** Add a row to `data/tournaments.csv`:
+2. **Add the managers.** In `data/managers.csv`, add one row per manager, with their Smogon ID:
+
+   ```csv
+   305839,Rio Vidal,MPL-XIII,Mesagoza Mega Sols
+   ```
+
+   The ID can be left blank for a manager who also played in that tournament.
+
+3. **Record the winner.** Add a row to `data/tournaments.csv`:
 
    ```csv
    MPL-XIII,MPL,XIII,Mesagoza Mega Sols,,
@@ -30,7 +40,7 @@ You can do all of this on the GitHub website.
 
    Row order in this file is the order tournaments appear on the site. If you skip this step, the tournament still shows up, at the end with no winner, and the checks page reminds you.
 
-3. **Tier results (optional).** Add `data/tiers/MPL-XIII.csv`:
+4. **Tier results (optional).** Add `data/tiers/MPL-XIII.csv`:
 
    ```csv
    player,tier,wins,losses
@@ -38,18 +48,18 @@ You can do all of this on the GitHub website.
    Azick,NatDex,2,0
    ```
 
-   Tier names must be listed in `data/tiers.csv`. Add a line there for a new tier.
+   Use the same usernames as the results file; IDs aren't needed here. Tier names must be listed in `data/tiers.csv`. Add a line there for a new tier.
 
-4. **Commit.** The site updates within a couple of minutes. The **Actions** tab shows the result. A red ✗ means something needs fixing, and the run's summary says exactly which file and line.
+5. **Commit.** The site updates within a couple of minutes. The **Actions** tab shows the result. A red ✗ means something needs fixing, and the run's summary says exactly which file and line.
 
 ## Other changes
 
 | To… | Edit |
 | --- | --- |
-| Link an alt to a player's main name | `data/aliases.csv`: add `alt name,main name` |
-| Link a player to their Smogon profile | `data/smogon-ids.csv`: add `player,smogon_id`, where the ID is the number in their profile address |
+| Rename someone between tournaments, or link an alt | `data/aliases.csv`: add `old name,new name`, which is enough even if they've been renamed before |
+| Add a Smogon ID for someone from an older tournament | `data/smogon-ids.csv`: add `smogon_id,player`. For a second account, add another row with the same player; the first is the one linked |
 | Add a new kind of tournament | `data/series.csv`: add a row with a short id (no `-`), a full name, whether to show price and draft-round columns, and its colour (like `#d7192a`). Then add tournaments as above, e.g. `MSL-I.csv`. |
-| Add or fix managers | `data/managers.csv`: one row per manager with `tournament,team,manager`. The team must match a team in that tournament's results file. Managers of the winning team get a ring even if they didn't play. |
+| Add or fix managers | `data/managers.csv`: one row per manager with `smogon_id,manager,tournament,team`. The team must match a team in that tournament's results file. Managers of the winning team get a ring even if they didn't play. |
 | Fix a result | Edit the row in that tournament's results file |
 | Change the editors, links or history on the About page | `data/about.json` |
 | Switch scoring | `data/settings.json`: `"scoring": "sheet"` keeps the original spreadsheet's formula; `"wilson"` uses the standard Wilson lower bound |
