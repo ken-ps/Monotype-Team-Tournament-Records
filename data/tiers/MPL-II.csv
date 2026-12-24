@@ -1,6 +1,6 @@
 player,tier,wins,losses
-rnbs,ORAS,6,1
-Paleo,ORAS,6,2
+rnbs,ORAS,6,2
+Paleo,ORAS,7,2
 all falls down,ORAS,5,2
 Demonic Ferro,ORAS,4,1
 Ridley,ORAS,4,4
@@ -37,8 +37,8 @@ Raseri,BW,4,3
 DoW,BW,4,5
 Crestfall,BW,3,3
 Balto,BW,2,1
-Zukushiku,BW,2,3
-Innovamania,BW,1,0
+Zukushiku,BW,3,2
+Innovamania,BW,0,1
 LemonJello88,BW,1,0
 Blackjak,BW,1,0
 Zar,BW,1,0
@@ -52,7 +52,7 @@ Acast,BW,0,2
 Confide,BW,0,2
 Ticken,Monothreat,5,2
 Ericsayshi,Monothreat,4,4
-Kammi,Monothreat,3,0
+Kammi,Monothreat,2,1
 Crashy,Monothreat,3,2
 dolphindude14,Monothreat,2,0
 Paleo,Monothreat,2,0
@@ -63,13 +63,13 @@ Knigkt,Monothreat,1,0
 Misaka Mikoto,Monothreat,1,1
 Wanka,Monothreat,1,1
 Zar,Monothreat,1,1
-LemonJello88,Monothreat,1,2
+LemonJello88,Monothreat,2,1
 Ashaury,Monothreat,1,2
 Chras,Monothreat,0,1
 rnbs,Monothreat,0,1
 Shiba,Monothreat,0,1
 Slurmz,Monothreat,0,1
-Feen,Monothreat,0,1
+Feen,Monothreat,1,0
 Jyph,Monothreat,0,1
 Jiggle,Monothreat,0,1
 Snowyyy,Monothreat,0,2
@@ -86,8 +86,8 @@ Kiyo,AAA,1,0
 Sabella,AAA,1,1
 Zar,AAA,1,1
 le fat kid,AAA,1,1
-Isza,AAA,0,1
 Lax,AAA,0,1
+Chakra,AAA,0,1
 MegCham,AAA,0,2
 Confide,AAA,0,3
 rozes,AAA,0,4
@@ -114,6 +114,7 @@ Rumor,STAB,0,1
 Savanah,STAB,0,1
 Jiggle,STAB,0,1
 MegCham,STAB,0,1
+Yaksok,STAB,0,1
 Peef Rimgar,STAB,0,2
 Freeroamer,STAB,0,2
 Illusio,STAB,0,2
@@ -122,26 +123,30 @@ Yellow Paint,Doubles,5,3
 Social,Doubles,4,3
 n10sit,Doubles,3,2
 Hingo,Doubles,2,1
-Silverwhiteblue,Doubles,2,3
+Silverwhiteblue,Doubles,3,3
 MainEvent,Doubles,2,4
 Croven,Doubles,2,5
 thetalkingtree,Doubles,1,0
 Sakis,Doubles,1,0
 Jiggle,Doubles,1,0
 MegCham,Doubles,1,1
+thebagman,Doubles,1,3
+Innovamania,Doubles,0,1
+Raseri,Doubles,0,1
+BlueSkiddoWeCanToo,Doubles,0,2
 Bushtush,UU,4,0
-Tylacto,UU,4,1
+Tylacto,UU,4,2
 Animus Majulous,UU,4,1
 Fírnen,UU,4,4
 ceraa,UU,2,0
-Shiba,UU,2,1
+Shiba,UU,3,1
 Sae,UU,2,2
 Dak Prescott,UU,1,0
-ima,UU,1,0
+ima,UU,1,1
 BlueSkiddoWeCanToo,UU,1,1
 Feen,UU,1,1
 Warden Boreas,UU,1,1
-Irraquated,UU,1,2
+Irraquated,UU,1,1
 LemonJello88,UU,1,3
 scpinion,UU,1,5
 BlackBloodz,UU,0,1
@@ -150,4 +155,5 @@ Crashy,UU,0,1
 Eien,UU,0,1
 iGlack,UU,0,1
 Jiggle,UU,0,1
-Knigkt,UU,0,2
+Knigkt,UU,1,2
+RZL,UU,0,1

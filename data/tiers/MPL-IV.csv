@@ -5,10 +5,10 @@ Lycans,SM,6,3
 Pak,SM,5,2
 Chaitanya,SM,5,2
 Prosaic,SM,5,2
-Wincon,SM,5,2
-Zap,SM,5,3
+Wincon,SM,4,3
+Zap,SM,5,2
 Charmflash,SM,5,3
--Tsunami-,SM,5,4
+-Tsunami-,SM,5,3
 trash,SM,4,0
 King Billu,SM,4,2
 Xiri,SM,4,3
@@ -16,13 +16,13 @@ Kingler,SM,4,3
 Nat,SM,4,3
 iKioi,SM,4,3
 Seager,SM,4,4
-Real FV13,SM,3,0
+Real FV13,SM,3,1
 Teddeh,SM,3,2
 Crashy,SM,3,3
 Feliburn,SM,3,3
 Trichotomy,SM,3,3
-watashi,SM,3,5
-cb aaron judge,SM,2,0
+watashi,SM,3,4
+cb aaron judge,SM,2,1
 Eien,SM,2,0
 Kev,SM,2,1
 Shadestep,SM,2,1
@@ -32,14 +32,14 @@ Havens,SM,2,4
 Attribute,SM,1,0
 Paleo,SM,1,0
 dcae,SM,1,0
-The Strap,SM,1,0
+The Strap,SM,0,1
 zugubu royale,SM,1,1
 Jase Duken,SM,2,3
 Ren,SM,1,2
 snow,SM,1,2
-Bushtush,SM,1,3
-Leru,SM,1,3
-MJ,SM,1,4
+Bushtush,SM,1,2
+Leru,SM,1,2
+MJ,SM,2,3
 honchkrow,SM,0,1
 p2,SM,0,1
 Azelea,SM,0,1
@@ -55,16 +55,20 @@ Endal,SM,0,1
 mikaav,SM,0,1
 bedschibaer,SM,0,1
 Yami,SM,0,1
+6ti,SM,0,1
 DrReuniclus,SM,0,2
 dharma,SM,0,2
 rapture,SM,0,2
 taide,SM,0,2
 terrors,SM,0,2
-Kiyo,SM,0,3
+Kiyo,SM,1,2
+Mr. Miner,SM,0,1
+tko,SM,0,1
+Zukushiku,SM,0,1
 double switches,SM,0,4
 Quantum Tesseract,SM,0,4
 Thorn,Bo3,8,1
-1 True Lycan,Bo3,4,3
+1 True Lycan,Bo3,4,2
 Azelea,Bo3,3,1
 6ti,Bo3,2,1
 Sabella,Bo3,2,1
@@ -78,6 +82,11 @@ Wanka,Bo3,1,1
 Mael,Bo3,1,3
 Bushtush,Bo3,0,1
 p2,Bo3,0,1
+Acast,Bo3,0,1
+Freeroamer,Bo3,0,1
+Nat,Bo3,0,1
+ima,Bo3,0,2
+Kiyo,Bo3,0,4
 Feen,ORAS,6,2
 obii,ORAS,5,2
 wyn,ORAS,5,2
@@ -100,7 +109,7 @@ zugubu royale,ORAS,1,0
 Yami,ORAS,1,0
 Paleo,ORAS,1,1
 Entei,ORAS,1,1
-trace,ORAS,1,1
+trace,ORAS,1,2
 Bluxio,ORAS,1,2
 MZ,ORAS,1,2
 Eien,ORAS,1,3
@@ -108,7 +117,6 @@ DrReuniclus,ORAS,0,1
 CrazyClown94,ORAS,0,1
 Isza,ORAS,0,1
 AV8,ORAS,0,1
-Mold,ORAS,0,1
 Endal,ORAS,0,1
 NLSlayer21,ORAS,0,1
 Pak,ORAS,0,2
@@ -125,12 +133,14 @@ rozes,BW,2,0
 Jyph,BW,2,3
 Ren,BW,1,0
 Haaku,BW,1,0
+FLCL,BW,1,0
 dcae,BW,1,1
 Balto,BW,1,1
 Star,BW,1,2
 soulgazer,BW,1,2
-Vid,BW,1,4
+Vid,BW,1,3
 Zar,BW,1,4
 passion,BW,0,1
 trace,BW,0,1
+tko,BW,0,1
 Dak Prescott,BW,0,2
