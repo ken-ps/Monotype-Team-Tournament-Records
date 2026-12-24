@@ -230,9 +230,13 @@ const pages = {
     const rows = t.rows.map(rowObj);
     const roster = sortRows(rows.filter((r) => r.team === t.winner));
     const winMgrs = mgrsOf(t, t.winner);
-    const mgrOnly = winMgrs.filter((m) => !roster.some((r) => r.p === m));
     const extraRings = t.rings.filter((p) => !roster.some((r) => r.p === p) && !winMgrs.includes(p));
-    const ringRows = [...roster, ...mgrOnly.map((m) => ({ p: m, noRec: true })), ...extraRings.map((m) => ({ p: m, noRec: true }))];
+    // everyone listed for a team: players, then managers who didn't play, then (winners only) anyone else with a ring
+    const teamRows = (team) => {
+      const played = sortRows(rows.filter((r) => r.team === team));
+      const others = mgrsOf(t, team).filter((m) => !played.some((r) => r.p === m));
+      return [...played, ...others, ...(team === t.winner ? extraRings : [])].map((x) => (typeof x === "string" ? { p: x, noRec: true } : x));
+    };
     const games = rows.reduce((a, r) => a + r.w + r.l, 0) / 2;
     const anyPrice = rows.some((r) => r.price != null), anyRound = rows.some((r) => r.round != null);
     const tierRows = D.tierResults.filter((r) => r[0] === id);
@@ -252,7 +256,7 @@ const pages = {
       }) + `<div class="wrap">
         <div class="cols" id="standings">
           <section><h2 class="d">Standings</h2><p class="sub" style="margin-bottom:14px">By team record across the season. ${rows.length} players, ${fmtInt(games)} games.</p><div data-t="teams"></div></section>
-          ${roster.length ? `<section class="narrow"><h2 class="d">Ring holders</h2><p class="sub" style="margin-bottom:14px">${esc(t.winner)}</p><div data-t="roster"></div></section>` : ""}
+          <section class="narrow" data-team><div aria-live="polite"><h2 class="d"></h2><p class="sub" style="margin-bottom:14px"></p></div><div data-t="roster"></div></section>
         </div>
         <section class="sec">
           <div class="sec-head"><h2 class="d" style="font-size:56px">Every player</h2>
@@ -263,18 +267,38 @@ const pages = {
         </section>
       </div>`,
       mount(root) {
-        sortableTable(root.querySelector('[data-t="teams"]'), [
+        const teamsEl = root.querySelector('[data-t="teams"]'), rosterEl = root.querySelector("[data-team]");
+        let picked = (t.teams.find((x) => x.name === t.winner) || t.teams[0]).name;
+        const showTeam = () => {
+          const x = t.teams.find((y) => y.name === picked), ms = mgrsOf(t, picked);
+          rosterEl.querySelector("h2").textContent = picked;
+          rosterEl.querySelector(".sub").textContent = `${x.w}–${x.l}${picked === t.winner ? ", champions" : ""}`;
+          sortableTable(rosterEl.querySelector('[data-t="roster"]'), [
+            { key: "p", label: "Player", cls: "player", rowHeader: true, cell: (r) => pLink(r.p) + (ms.includes(r.p) ? mgrTag : "") },
+            ...costCols.map((c) => ({ ...c, get: undefined, cell: (r) => (r.noRec ? "" : c.cell(r)) })),
+            { key: "w", label: "Record", num: true, cell: (r) => (r.noRec ? "" : `<span class="d rec">${r.w}–${r.l}</span>`) },
+          ], teamRows(picked), { sortKey: "none", caption: `${picked} roster` });
+        };
+        teamsEl.addEventListener("click", (e) => {
+          const tr = e.target.closest("tbody tr");
+          if (!tr || e.target.closest("a")) return; // manager links still open the manager's page
+          picked = tr.querySelector("[data-pick]").dataset.pick;
+          teamsEl.querySelectorAll("tbody tr").forEach((x) => {
+            x.classList.toggle("on", x === tr);
+            x.querySelector("[data-pick]").setAttribute("aria-pressed", String(x === tr));
+          });
+          showTeam();
+          // stacked layout (phones): the roster sits below the list, so bring it into view
+          if (rosterEl.getBoundingClientRect().top >= teamsEl.getBoundingClientRect().bottom) rosterEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        });
+        showTeam();
+        sortableTable(teamsEl, [
           { key: "i", label: "#", num: true, get: (x) => t.teams.indexOf(x), desc: false, cell: (x) => `<span class="d rec" style="color:${x.name === t.winner ? s.color : "var(--dim)"}">${t.teams.indexOf(x) + 1}</span>` },
-          { key: "name", label: "Team", rowHeader: true, get: (x) => x.name, desc: false, cell: (x) => (x.name === t.winner ? `<b>${esc(x.name)}</b><span class="champ-tag" style="color:${s.color === "#13853e" ? "var(--up)" : s.color}">Champions</span>` : esc(x.name)) + mgrLine(mgrsOf(t, x.name)) },
+          { key: "name", label: "Team", rowHeader: true, get: (x) => x.name, desc: false, cell: (x) => `<button type="button" class="pick" data-pick="${esc(x.name)}" aria-pressed="${x.name === picked}">${esc(x.name)}</button>` + (x.name === t.winner ? `<span class="champ-tag" style="color:${s.color === "#13853e" ? "var(--up)" : s.color}">Champions</span>` : "") + mgrLine(mgrsOf(t, x.name)) },
           { key: "w", label: "Record", num: true, get: (x) => x.w * 1000 - x.l, cell: (x) => (x.name === t.winner ? `<b>${x.w}–${x.l}</b>` : `${x.w}–${x.l}`) },
           { key: "pct", label: "Win %", num: true, cls: "sec2", get: (x) => pct(x.w, x.l), cell: (x) => fmtPct(x.w, x.l) },
           { key: "n", label: "Players", num: true, cls: "sec2", get: (x) => x.n, cell: (x) => x.n },
-        ], t.teams, { sortKey: "i", dir: "asc" });
-        if (roster.length) sortableTable(root.querySelector('[data-t="roster"]'), [
-          { key: "p", label: "Player", cls: "player", rowHeader: true, cell: (r) => pLink(r.p) + (winMgrs.includes(r.p) ? mgrTag : "") },
-          ...costCols.map((c) => ({ ...c, get: undefined, cell: (r) => (r.noRec ? "" : c.cell(r)) })),
-          { key: "w", label: "Record", num: true, cell: (r) => (r.noRec ? "" : `<span class="d rec">${r.w}–${r.l}</span>`) },
-        ], ringRows, { sortKey: "none" });
+        ], t.teams, { sortKey: "i", dir: "asc", rowClass: (x) => (x.name === picked ? "on" : "") });
         sortableTable(root.querySelector('[data-t="players"]'), [
           { key: "p", label: "Player", cls: "player", rowHeader: true, get: (r) => r.p, desc: false, cell: (r) => pLink(r.p) + (r.entered ? ` <span class="dim" style="font-weight:400">as ${esc(r.entered)}</span>` : "") + (mgrsOf(t, r.team).includes(r.p) ? mgrTag : "") },
           { key: "team", label: "Team", cls: "sec2", get: (r) => r.team, desc: false, cell: (r) => esc(r.team) },
