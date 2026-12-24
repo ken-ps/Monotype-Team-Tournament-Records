@@ -356,7 +356,7 @@ function cardInfo(p) {
   const hist = [];
   for (const t of D.tournaments) for (const r of t.rows) if (r[0] === p) hist.push({ t, ...rowObj(r), won: t.rings.includes(p) });
   const best = [...hist].sort((a, b) => b.w - a.w || a.l - b.l)[0];
-  const rings = D.tournaments.filter((t) => t.rings.includes(p)).length;
+  const titles = D.tournaments.filter((t) => t.rings.includes(p)), rings = titles.length; // with or without games played
   const badges = [];
   if (o.k <= 10) badges.push(`${ordinal(o.k)} all-time`);
   for (const s of D.series) { const st = D.stats[`series:${s.id}`] || []; if (st[0] && st[0].p === p) badges.push(`1st in ${s.id}`); }
@@ -365,9 +365,11 @@ function cardInfo(p) {
   if (hist.length === D.tournaments.length) badges.push("Every tour played");
   if (best && best.l === 0 && best.w >= 5) badges.push(`Perfect ${best.w}–0`);
   if (rings >= 3) badges.push(`${rings} rings`);
-  return { p, o, hist, best, rings, badges, color: best ? colorOf(best.t.series) : "#5b6472" };
+  return { p, o, hist, best, titles, rings, badges, color: best ? colorOf(best.t.series) : "#5b6472" };
 }
 // win and loss bars with their numbers; twelve tours to a row keeps them readable
+const TROPHY_PATH = "M6 2h12v2h4v4a5 5 0 0 1-4.600 5A6 6 0 0 1 13 16.900V19h4v3H7v-3h4v-2.100A6 6 0 0 1 6.600 13 5 5 0 0 1 2 8V4h4zM6 6H4v2a3 3 0 0 0 2 2.800zm12 0v4.800A3 3 0 0 0 20 8V6z";
+const RING_YELLOW = "#ffd23f"; // tournaments won, on any card colour
 function cardChart(hist, width) {
   const n = hist.length, lines = Math.max(1, Math.ceil(n / 12)), per = Math.max(Math.ceil(n / lines), 6);
   const maxW = Math.max(7, ...hist.map((h) => h.w)), maxL = Math.max(5, ...hist.map((h) => h.l));
@@ -385,12 +387,13 @@ function cardChart(hist, width) {
 function cardHtml(c) {
   const ch = cardChart(c.hist, 340), r = (v) => Math.round(v * 10) / 10;
   return `<section class="pcard" aria-label="Player card" style="background:${c.color}"><div>
-    <div class="pc-top"><b class="d">#${c.o.k}</b><span>${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}<br>${c.rings} ${c.rings === 1 ? "ring" : "rings"}</span></div>
-    <svg viewBox="0 0 340 ${ch.height}" role="img" aria-label="Wins and losses by tournament: ${esc(c.hist.map((h) => `${tourName(h.t)} ${h.w}–${h.l}`).join(", "))}">
+    <div class="pc-top"><b class="d">#${c.o.k}</b><span>${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}<br><span${c.rings ? ' class="won"' : ""}>${c.rings} ${c.rings === 1 ? "ring" : "rings"}</span></span></div>
+    <svg viewBox="0 0 340 ${ch.height}" role="img" aria-label="Wins and losses by tournament: ${esc(c.hist.map((h) => `${tourName(h.t)} ${h.w}–${h.l}${h.won ? " (won)" : ""}`).join(", "))}">
       ${ch.side.map(([s, y]) => `<text x="0" y="${y}" font-size="15">${s}</text>`).join("")}
-      ${ch.bars.map((b) => `<a href="${tourHref(b.h.t.id)}" tabindex="-1"><title>${esc(tourName(b.h.t))}, ${esc(b.h.team)}: ${b.h.w}–${b.h.l}</title><rect x="${r(b.x)}" y="${r(b.wy)}" width="${r(b.bw)}" height="${r(b.up)}" fill="#fff"/><rect x="${r(b.x)}" y="${r(b.ly)}" width="${r(b.bw)}" height="${r(b.dn)}" fill="#0b0d10"/><text x="${r(b.cx)}" y="${r(b.wt)}" text-anchor="middle">${b.h.w}</text><text x="${r(b.cx)}" y="${r(b.lt)}" text-anchor="middle">${b.h.l}</text></a>`).join("")}
+      ${ch.bars.map((b) => `<a href="${tourHref(b.h.t.id)}" tabindex="-1"><title>${esc(tourName(b.h.t))}, ${esc(b.h.team)}: ${b.h.w}–${b.h.l}${b.h.won ? ", champions" : ""}</title><rect x="${r(b.x)}" y="${r(b.wy)}" width="${r(b.bw)}" height="${r(b.up)}" fill="${b.h.won ? RING_YELLOW : "#fff"}"/><rect x="${r(b.x)}" y="${r(b.ly)}" width="${r(b.bw)}" height="${r(b.dn)}" fill="#0b0d10"/><text x="${r(b.cx)}" y="${r(b.wt)}" text-anchor="middle"${b.h.won ? ' class="won"' : ""}>${b.h.w}</text><text x="${r(b.cx)}" y="${r(b.lt)}" text-anchor="middle">${b.h.l}</text></a>`).join("")}
     </svg>
     <h1 class="d" style="--len:${Math.max(c.p.length, 7)}">${esc(c.p)}</h1>
+    ${c.rings ? `<ul class="pc-won" aria-label="Tournaments won">${c.titles.map((t) => `<li><a href="${tourHref(t.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TROPHY_PATH}"/></svg>${esc(tourName(t))}</a></li>`).join("")}</ul>` : ""}
     <div class="pc-stats"><div><b>${c.o.w}–${c.o.l}</b>Career record</div><div><b>${fmtPct(c.o.w, c.o.l)}</b>Win rate</div>
       ${c.best ? `<a class="pc-best" href="${tourHref(c.best.t.id)}"><span>Best tour<strong>${esc(tourName(c.best.t))}</strong></span><b>${c.best.w}–${c.best.l}</b></a>` : ""}</div>
   </div></section>`;
@@ -399,10 +402,20 @@ function cardHtml(c) {
 async function cardPicture(c) {
   const disp = '"Big Shoulders Display", sans-serif', body = "Barlow, sans-serif", W = 420;
   await Promise.all([document.fonts.load(`900 64px ${disp}`, `#${c.p}`), ...[500, 700, 800].map((n) => document.fonts.load(`${n} 20px ${body}`))]);
-  const ch = cardChart(c.hist, 340), top = 108, nameY = top + ch.height + 58, H = nameY + 200, k = 2;
-  const cv = document.createElement("canvas");
+  const ch = cardChart(c.hist, 340), top = 108, nameY = top + ch.height + 58, k = 2;
+  const cv = document.createElement("canvas"), x = cv.getContext("2d");
+  // place the trophy list first: its rows set the picture's height
+  x.font = `700 17px ${body}`;
+  let tx = 40, row = 0;
+  const wins = c.titles.map((t) => {
+    const name = tourName(t), w = 22 + x.measureText(name).width;
+    if (tx > 40 && tx + w > 380) { tx = 40; row++; }
+    const at = { name, x: tx, row };
+    tx += w + 16;
+    return at;
+  });
+  const listH = wins.length ? 14 + (row + 1) * 27 : 0, H = nameY + 200 + listH;
   cv.width = W * k; cv.height = H * k;
-  const x = cv.getContext("2d");
   x.scale(k, k);
   const text = (s, px, py, font, color = "#fff", align = "left") => { x.font = font; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
   const box = (bx, by, bw, bh, color) => { x.fillStyle = color; x.fillRect(bx, by, bw, bh); };
@@ -410,17 +423,24 @@ async function cardPicture(c) {
   x.strokeStyle = "#fff"; x.lineWidth = 3; x.strokeRect(13.5, 13.5, W - 27, H - 27);
   text(`#${c.o.k}`, 40, 86, `900 68px ${disp}`);
   text(`${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}`, W - 40, 54, `700 17px ${body}`, "#fff", "right");
-  text(`${c.rings} ${c.rings === 1 ? "ring" : "rings"}`, W - 40, 78, `700 17px ${body}`, "#fff", "right");
+  text(`${c.rings} ${c.rings === 1 ? "ring" : "rings"}`, W - 40, 78, `700 17px ${body}`, c.rings ? RING_YELLOW : "#fff", "right");
   for (const [s, y] of ch.side) text(s, 40, top + y, `800 15px ${body}`);
   for (const b of ch.bars) {
-    box(40 + b.x, top + b.wy, b.bw, b.up, "#fff"); box(40 + b.x, top + b.ly, b.bw, b.dn, "#0b0d10");
-    text(String(b.h.w), 40 + b.cx, top + b.wt, `800 17px ${body}`, "#fff", "center"); text(String(b.h.l), 40 + b.cx, top + b.lt, `800 17px ${body}`, "#fff", "center");
+    const up = b.h.won ? RING_YELLOW : "#fff";
+    box(40 + b.x, top + b.wy, b.bw, b.up, up); box(40 + b.x, top + b.ly, b.bw, b.dn, "#0b0d10");
+    text(String(b.h.w), 40 + b.cx, top + b.wt, `800 17px ${body}`, up, "center"); text(String(b.h.l), 40 + b.cx, top + b.lt, `800 17px ${body}`, "#fff", "center");
   }
   let size = 60;
   const name = c.p.toUpperCase();
   do { x.font = `900 ${size}px ${disp}`; } while (x.measureText(name).width > 340 && (size -= 2) > 16);
   text(name, 40, nameY, `900 ${size}px ${disp}`);
-  const sy = nameY + 20;
+  const trophy = new Path2D(TROPHY_PATH);
+  for (const v of wins) {
+    const y = nameY + 33 + v.row * 27;
+    x.save(); x.translate(v.x, y - 14.5); x.scale(0.71, 0.71); x.fillStyle = RING_YELLOW; x.fill(trophy); x.restore();
+    text(v.name, v.x + 22, y, `700 17px ${body}`, RING_YELLOW);
+  }
+  const sy = nameY + 20 + listH;
   box(40, sy, 166, 68, "#fff"); box(214, sy, 166, 68, "#fff"); box(40, sy + 76, 340, 58, "#0b0d10");
   text(`${c.o.w}–${c.o.l}`, 54, sy + 33, `800 27px ${body}`, "#0b0d10"); text("Career record", 54, sy + 55, `500 16px ${body}`, "#0b0d10");
   text(fmtPct(c.o.w, c.o.l), 228, sy + 33, `800 27px ${body}`, "#0b0d10"); text("Win rate", 228, sy + 55, `500 16px ${body}`, "#0b0d10");
