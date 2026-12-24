@@ -403,16 +403,22 @@ body.on-color #search .slash { color: #fff; border-color: rgba(255,255,255,0.6);
 
 /* ---------- player cards ---------- */
 .player-top { display: flex; flex-wrap: wrap; gap: 36px 56px; align-items: flex-start; }
-.pcard { flex: 0 1 420px; min-width: 0; width: 100%; padding: 12px; color: #fff; }
+.pcard-box { flex: 0 1 420px; min-width: 0; width: 100%; }
+.pcard { padding: 12px; color: #fff; }
 .pcard > div { border: 3px solid #fff; padding: 20px 22px 22px; }
-.pc-top { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
-.pc-top b { font-size: 72px; }
-.pc-top span { text-align: right; }
+.pc-top { display: flex; justify-content: space-between; gap: 14px; font-weight: 700; }
+.pc-top p { flex: none; margin: 0; text-align: right; }
+.pc-top p span { display: block; }
 .pcard svg { display: block; width: 100%; margin: 12px 0 14px; overflow: visible; }
 .pcard svg text { fill: #fff; font: 800 17px Barlow, sans-serif; }
 .pcard svg a:hover rect { opacity: 0.75; }
-.pcard > div { container-type: inline-size; }
-.page-head .pcard h1 { font-size: clamp(26px, calc(100cqw / (var(--len) * 0.54)), 60px); line-height: 0.95; overflow-wrap: anywhere; }
+.page-head .pcard h1 { flex: 1; min-width: 0; margin: 0; font-size: 40px; line-height: 0.93; white-space: nowrap; }
+.pc-view { display: flex; margin-top: 10px; }
+.pc-view button { all: unset; box-sizing: border-box; flex: 1; min-height: 44px; display: grid; place-items: center; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--mu); border: 2px solid var(--rs); }
+.pc-view button + button { border-left: 0; }
+.pc-view button:hover { color: var(--tx); }
+.pc-view button[aria-pressed="true"] { background: var(--tx); color: var(--bg); border-color: var(--tx); }
+.pc-view button:focus-visible { outline: 3px solid var(--tx); outline-offset: 2px; }
 .pcard .won { color: #ffd23f; fill: #ffd23f; }
 .pcard svg text.won { fill: #ffd23f; }
 .pc-won { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 12px 0 0; padding: 0; font-size: 17px; font-weight: 700; line-height: 1.35; }

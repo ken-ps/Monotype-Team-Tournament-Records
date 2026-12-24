@@ -384,28 +384,78 @@ function cardChart(hist, width) {
     }),
   };
 }
+const CARD_NAME = '"Big Shoulders Display", sans-serif';
+// two versions of the card: the name on its own, or with the all-time rank in the corner. Kept in this browser
+let cardRankMem = null;
+function cardRank(set) {
+  if (set !== undefined) { cardRankMem = set; try { localStorage.setItem("card", set ? "rank" : "name"); } catch (e) { /* storage blocked: lasts until reload */ } }
+  if (cardRankMem === null) { try { cardRankMem = localStorage.getItem("card") === "rank"; } catch (e) { cardRankMem = false; } }
+  return cardRankMem;
+}
+const cardCorner = (c) => [...(cardRank() ? [`#${c.o.k} all-time`] : []), `${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}`, `${c.rings} ${c.rings === 1 ? "ring" : "rings"}`];
+// the biggest size a name fits at: one line, or two for long names with a space
+function fitName(name, width) {
+  const x = document.createElement("canvas").getContext("2d");
+  x.font = `900 100px ${CARD_NAME}`;
+  const s = name.toUpperCase(), size = (max, ...lines) => Math.min(max, (width / Math.max(...lines.map((l) => x.measureText(l).width))) * 98);
+  let best = { size: size(72, s), lines: [name] };
+  if (best.size < 40) {
+    const words = name.split(" ");
+    for (let i = 1; i < words.length; i++) {
+      const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")], z = size(46, ...lines.map((l) => l.toUpperCase()));
+      if (z > best.size + 4) best = { size: z, lines };
+    }
+  }
+  return best;
+}
 function cardHtml(c) {
-  const ch = cardChart(c.hist, 340), r = (v) => Math.round(v * 10) / 10;
+  const ch = cardChart(c.hist, 340), r = (v) => Math.round(v * 10) / 10, corner = cardCorner(c);
   return `<section class="pcard" aria-label="Player card" style="background:${c.color}"><div>
-    <div class="pc-top"><b class="d">#${c.o.k}</b><span>${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}<br><span${c.rings ? ' class="won"' : ""}>${c.rings} ${c.rings === 1 ? "ring" : "rings"}</span></span></div>
+    <div class="pc-top"><h1 class="d">${esc(c.p)}</h1><p>${corner.map((s, i) => `<span${c.rings && i === corner.length - 1 ? ' class="won"' : ""}>${s}</span>`).join("")}</p></div>
+    ${c.rings ? `<ul class="pc-won" aria-label="Tournaments won">${c.titles.map((t) => `<li><a href="${tourHref(t.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TROPHY_PATH}"/></svg>${esc(tourName(t))}</a></li>`).join("")}</ul>` : ""}
     <svg viewBox="0 0 340 ${ch.height}" role="img" aria-label="Wins and losses by tournament: ${esc(c.hist.map((h) => `${tourName(h.t)} ${h.w}–${h.l}${h.won ? " (won)" : ""}`).join(", "))}">
       ${ch.side.map(([s, y]) => `<text x="0" y="${y}" font-size="15">${s}</text>`).join("")}
       ${ch.bars.map((b) => `<a href="${tourHref(b.h.t.id)}" tabindex="-1"><title>${esc(tourName(b.h.t))}, ${esc(b.h.team)}: ${b.h.w}–${b.h.l}${b.h.won ? ", champions" : ""}</title><rect x="${r(b.x)}" y="${r(b.wy)}" width="${r(b.bw)}" height="${r(b.up)}" fill="${b.h.won ? RING_YELLOW : "#fff"}"/><rect x="${r(b.x)}" y="${r(b.ly)}" width="${r(b.bw)}" height="${r(b.dn)}" fill="#0b0d10"/><text x="${r(b.cx)}" y="${r(b.wt)}" text-anchor="middle"${b.h.won ? ' class="won"' : ""}>${b.h.w}</text><text x="${r(b.cx)}" y="${r(b.lt)}" text-anchor="middle">${b.h.l}</text></a>`).join("")}
     </svg>
-    <h1 class="d" style="--len:${Math.max(c.p.length, 7)}">${esc(c.p)}</h1>
-    ${c.rings ? `<ul class="pc-won" aria-label="Tournaments won">${c.titles.map((t) => `<li><a href="${tourHref(t.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TROPHY_PATH}"/></svg>${esc(tourName(t))}</a></li>`).join("")}</ul>` : ""}
     <div class="pc-stats"><div><b>${c.o.w}–${c.o.l}</b>Career record</div><div><b>${fmtPct(c.o.w, c.o.l)}</b>Win rate</div>
       ${c.best ? `<a class="pc-best" href="${tourHref(c.best.t.id)}"><span>Best tour<strong>${esc(tourName(c.best.t))}</strong></span><b>${c.best.w}–${c.best.l}</b></a>` : ""}</div>
   </div></section>`;
 }
+// the card with its switch, redrawn in place when the switch changes
+function mountCard(box, c) {
+  const fit = () => {
+    const top = box.querySelector(".pc-top"), h = top && top.querySelector("h1");
+    if (!h) return;
+    const f = fitName(c.p, top.clientWidth - top.querySelector("p").offsetWidth - 14);
+    h.style.fontSize = `${f.size}px`;
+    h.innerHTML = f.lines.map(esc).join(" <br>");
+  };
+  const draw = () => {
+    box.innerHTML = `${cardHtml(c)}<div class="pc-view" role="group" aria-label="Card display">${[[false, "Name only"], [true, "With rank"]].map(([v, s]) => `<button type="button" data-rank="${v}" aria-pressed="${v === cardRank()}">${s}</button>`).join("")}</div>`;
+    fit();
+  };
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rank]");
+    if (!b) return;
+    cardRank(b.dataset.rank === "true"); draw();
+    box.querySelector('[data-rank][aria-pressed="true"]').focus({ preventScroll: true });
+  });
+  draw();
+  document.fonts.load(`900 64px ${CARD_NAME}`, c.p).then(fit, () => {});
+  let w = box.clientWidth;
+  new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; fit(); } }).observe(box);
+}
 // the same card as a picture, for pasting into Discord
 async function cardPicture(c) {
-  const disp = '"Big Shoulders Display", sans-serif', body = "Barlow, sans-serif", W = 420;
+  const disp = CARD_NAME, body = "Barlow, sans-serif", W = 420;
   await Promise.all([document.fonts.load(`900 64px ${disp}`, `#${c.p}`), ...[500, 700, 800].map((n) => document.fonts.load(`${n} 20px ${body}`))]);
-  const ch = cardChart(c.hist, 340), top = 108, nameY = top + ch.height + 58, k = 2;
+  const ch = cardChart(c.hist, 340), k = 2;
   const cv = document.createElement("canvas"), x = cv.getContext("2d");
-  // place the trophy list first: its rows set the picture's height
+  // place the name and trophy list first: their rows set the picture's height
   x.font = `700 17px ${body}`;
+  const corner = cardCorner(c), side = Math.max(...corner.map((s) => x.measureText(s).width));
+  const fit = fitName(c.p, 340 - side - 14);
+  const headY = Math.max(40 + fit.lines.length * 0.93 * fit.size, 40 + corner.length * 24);
   let tx = 40, row = 0;
   const wins = c.titles.map((t) => {
     const name = tourName(t), w = 22 + x.measureText(name).width;
@@ -414,33 +464,27 @@ async function cardPicture(c) {
     tx += w + 16;
     return at;
   });
-  const listH = wins.length ? 14 + (row + 1) * 27 : 0, H = nameY + 200 + listH;
+  const top = headY + (wins.length ? 8 + (row + 1) * 27 : 0) + 8, sy = top + ch.height + 12, H = sy + 174;
   cv.width = W * k; cv.height = H * k;
   x.scale(k, k);
   const text = (s, px, py, font, color = "#fff", align = "left") => { x.font = font; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
   const box = (bx, by, bw, bh, color) => { x.fillStyle = color; x.fillRect(bx, by, bw, bh); };
   box(0, 0, W, H, c.color);
   x.strokeStyle = "#fff"; x.lineWidth = 3; x.strokeRect(13.5, 13.5, W - 27, H - 27);
-  text(`#${c.o.k}`, 40, 86, `900 68px ${disp}`);
-  text(`${c.o.t} ${c.o.t === 1 ? "tour" : "tours"}`, W - 40, 54, `700 17px ${body}`, "#fff", "right");
-  text(`${c.rings} ${c.rings === 1 ? "ring" : "rings"}`, W - 40, 78, `700 17px ${body}`, c.rings ? RING_YELLOW : "#fff", "right");
+  fit.lines.forEach((s, i) => text(s.toUpperCase(), 40, 40 + fit.size * (0.72 + 0.93 * i), `900 ${fit.size}px ${disp}`));
+  corner.forEach((s, i) => text(s, W - 40, 55 + i * 24, `700 17px ${body}`, c.rings && i === corner.length - 1 ? RING_YELLOW : "#fff", "right"));
   for (const [s, y] of ch.side) text(s, 40, top + y, `800 15px ${body}`);
   for (const b of ch.bars) {
     const up = b.h.won ? RING_YELLOW : "#fff";
     box(40 + b.x, top + b.wy, b.bw, b.up, up); box(40 + b.x, top + b.ly, b.bw, b.dn, "#0b0d10");
     text(String(b.h.w), 40 + b.cx, top + b.wt, `800 17px ${body}`, up, "center"); text(String(b.h.l), 40 + b.cx, top + b.lt, `800 17px ${body}`, "#fff", "center");
   }
-  let size = 60;
-  const name = c.p.toUpperCase();
-  do { x.font = `900 ${size}px ${disp}`; } while (x.measureText(name).width > 340 && (size -= 2) > 16);
-  text(name, 40, nameY, `900 ${size}px ${disp}`);
   const trophy = new Path2D(TROPHY_PATH);
   for (const v of wins) {
-    const y = nameY + 33 + v.row * 27;
+    const y = headY + 24 + v.row * 27;
     x.save(); x.translate(v.x, y - 14.5); x.scale(0.71, 0.71); x.fillStyle = RING_YELLOW; x.fill(trophy); x.restore();
     text(v.name, v.x + 22, y, `700 17px ${body}`, RING_YELLOW);
   }
-  const sy = nameY + 20 + listH;
   box(40, sy, 166, 68, "#fff"); box(214, sy, 166, 68, "#fff"); box(40, sy + 76, 340, 58, "#0b0d10");
   text(`${c.o.w}–${c.o.l}`, 54, sy + 33, `800 27px ${body}`, "#0b0d10"); text("Career record", 54, sy + 55, `500 16px ${body}`, "#0b0d10");
   text(fmtPct(c.o.w, c.o.l), 228, sy + 33, `800 27px ${body}`, "#0b0d10"); text("Win rate", 228, sy + 55, `500 16px ${body}`, "#0b0d10");
@@ -475,6 +519,6 @@ function neighborsHtml(p) {
 const STAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6-5.900-3.300-5.900 3.300 1.300-6.600L2.500 9l6.600-.800z"></path></svg>';
 function ratingsHtml(ranks) {
   const row = (r) => `<a href="${r.href}"><b>${r.color ? swatch(r.color) : ""}${esc(r.short || r.label)}</b><i><i style="width:${pct(r.x.w, r.x.l)}%"></i></i><span>${r.x.w}–${r.x.l}</span><strong title="of ${r.of}">#${r.x.k}</strong></a>`;
-  const FIRST = 8;
+  const FIRST = 9;
   return `<div class="ratings">${ranks.slice(0, FIRST).map(row).join("")}${ranks.length > FIRST ? `<div hidden data-rest>${ranks.slice(FIRST).map(row).join("")}</div><button type="button" class="chip" data-all>Show all ${ranks.length}</button>` : ""}</div>`;
 }

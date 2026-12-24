@@ -337,12 +337,12 @@ const pages = {
       title: p,
       html: `<div class="wrap page-head">
         <div class="player-top">
-          ${cardHtml(card)}
+          <div class="pcard-box" data-card></div>
           <div class="player-side">
             <div>${alts.length ? `<p class="sub" style="margin:0 0 14px">Also played as ${alts.map(esc).join(", ")}</p>` : ""}
             <p class="chips" style="margin:0"><button type="button" class="chip solid" data-share>Copy card</button><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare</a><a class="chip" href="${raceHref("All-time", p)}">Race for 1st</a>${smogonLink(p, "chip")}</p></div>
             ${card.badges.length ? `<section><h2 class="d">Badges</h2><div class="badges">${card.badges.map((b) => `<span>${STAR}${esc(b)}</span>`).join("")}</div></section>` : ""}
-            <section><h2 class="d">Rankings</h2>${ratingsHtml([...ranks, ...tierRanks])}</section>
+            <section><h2 class="d">Rankings</h2>${ratingsHtml([{ label: "All-time", href: "#/all-time", x: o, of: D.stats.overall.length }, ...ranks, ...tierRanks])}</section>
           </div>
         </div>
         ${neighborsHtml(p)}
@@ -350,6 +350,7 @@ const pages = {
         <section class="sec"><h2 class="d big-h">Every tournament</h2><div data-t="hist"></div></section>
       </div>`,
       mount(root) {
+        mountCard(root.querySelector("[data-card]"), card);
         root.querySelector("[data-share]").addEventListener("click", (e) => shareCard(card, e.currentTarget));
         root.querySelector("[data-all]")?.addEventListener("click", (e) => { root.querySelector("[data-rest]").hidden = false; e.currentTarget.remove(); });
         sortableTable(root.querySelector('[data-t="hist"]'), [
