@@ -143,9 +143,9 @@ function homePage() {
     if (top.length === 1 && next.length) { const gap = top[0][1] - next[0][1]; cards.push({ n: gap, unit: gap === 1 ? "ring behind" : "rings behind", who: next.length === 1 ? `${next[0][0]} chasing ${top[0][0]}` : `${words[next.length] || next.length} players chasing ${top[0][0]}`, go: "Hall of champions →", href: "#/champions#rings" }); }
     else cards.push({ n: top[0][1], unit: "rings", who: `${words[top.length] || top.length} players tied for the most`, go: "Hall of champions →", href: "#/champions#rings" });
   }
-  // unbeaten records of seven wins or more
+  // unbeaten records of six wins or more
   const perfect = new Map();
-  for (const t of [...D.tournaments].reverse()) for (const r of t.rows.map(rowObj)) if (r.w >= 7 && r.l === 0) perfect.set(r.w, [...(perfect.get(r.w) || []), { r, t }]);
+  for (const t of [...D.tournaments].reverse()) for (const r of t.rows.map(rowObj)) if (r.w >= 6 && r.l === 0) perfect.set(r.w, [...(perfect.get(r.w) || []), { r, t }]);
   return {
     title: "Latest",
     html: `<div class="md-tabs" role="group" aria-label="Latest champions">${tabs.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="${!i}" style="--c:${colorOf(t.series)}"><span>${esc(tourName(t))}<br>${esc(t.winner)}</span><b class="d">${teamOf(t).w}–${teamOf(t).l}</b></button>`).join("")}</div>
