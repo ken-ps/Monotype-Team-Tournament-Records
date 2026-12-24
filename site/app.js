@@ -647,16 +647,16 @@ function leaderboardPage(seriesId) {
   const byRank = (a, b) => (rank.get(a) ?? 1e9) - (rank.get(b) ?? 1e9) || byName(a, b);
   // every player sharing the top value, in table order
   const leaders = (val) => { if (!rows.length) return []; const m = Math.max(...rows.map(val)); return rows.filter((r) => val(r) === m).map((r) => r.p).sort(byRank); };
-  const tied = (n) => (n > 1 ? `${n} players tied. ` : "");
   const block = (lab, big, who, why, cls = "") => {
-    if (!who || !who.length) return `<div><span class="lab">${lab}</span><span class="d big">–</span><span class="why">${why}</span></div>`;
-    if (who.length === 1) return `<a href="${playerHref(who[0])}"><span class="lab">${lab}</span><span class="d big ${cls}">${big}</span><span class="who">${esc(who[0])}</span><span class="why">${why}</span></a>`;
+    const note = why ? `<span class="why">${why}</span>` : "";
+    if (!who || !who.length) return `<div><span class="lab">${lab}</span><span class="d big">–</span>${note}</div>`;
+    if (who.length === 1) return `<a href="${playerHref(who[0])}"><span class="lab">${lab}</span><span class="d big ${cls}">${big}</span><span class="who">${esc(who[0])}</span>${note}</a>`;
     const links = who.map((p) => `<a href="${playerHref(p)}">${esc(p)}</a>`);
     const more = who.length - 3;
     const names = more > 0
       ? `<span>${links.slice(0, 3).join(", ")} and <button type="button" class="more" data-more aria-expanded="false">${more} more</button></span><span hidden>${listJoin(links)}</span>`
       : listJoin(links);
-    return `<div><span class="lab">${lab}</span><span class="d big ${cls}">${big}</span><span class="who multi">${names}</span><span class="why">${why}</span></div>`;
+    return `<div><span class="lab">${lab}</span><span class="d big ${cls}">${big}</span><span class="who multi">${names}</span>${note}</div>`;
   };
   const one = (p) => rows.find((r) => r.p === p);
   const mwP = leaders((r) => r.w), mtP = leaders((r) => r.t), topP = leaders((r) => r.s);
@@ -664,10 +664,10 @@ function leaderboardPage(seriesId) {
   const ringTop = ringList.length ? ringList[0][1] : 0;
   const ringP = ringList.filter((r) => r[1] === ringTop).map((r) => r[0]).sort(byRank);
   const blocks = rows.length ? `<div class="blocks" style="margin-top:40px">
-    ${block("Most wins", mw.w, mwP, mwP.length > 1 ? `${tied(mwP.length)}Best record: ${mw.w}–${mw.l}` : `${mw.w}–${mw.l} over ${mw.t} ${mw.t === 1 ? "tour" : "tours"}`)}
-    ${ringList.length ? block("Most rings", ringTop, ringP, tied(ringP.length) + (s ? `In the ${esc(s.name.replace(/^Monotype /, ""))}` : ""), "gold") : block("Most rings", "–", null, "No winners recorded yet")}
-    ${block("Most tours", mt.t, mtP, tied(mtP.length) + (mt.t === ts.length ? (mtP.length > 1 ? "Played every edition on record" : "Has played every edition on record") : `Of ${ts.length} on record`))}
-    ${block("Top score", fmtInt(top.s), topP, topP.length > 1 ? `${tied(topP.length)}${top.w}–${top.l}` : `${top.w}–${top.l}, ${fmtPct(top.w, top.l)} win rate`)}
+    ${block("Most wins", mw.w, mwP, mwP.length > 1 ? `Best record: ${mw.w}–${mw.l}` : `${mw.w}–${mw.l} over ${mw.t} ${mw.t === 1 ? "tour" : "tours"}`)}
+    ${ringList.length ? block("Most rings", ringTop, ringP, "", "gold") : block("Most rings", "–", null, "No winners recorded yet")}
+    ${block("Most tours", mt.t, mtP, mt.t === ts.length ? (mtP.length > 1 ? "Played every edition on record" : "Has played every edition on record") : `Of ${ts.length} on record`)}
+    ${block("Top score", fmtInt(top.s), topP, topP.length > 1 ? `${top.w}–${top.l}` : `${top.w}–${top.l}, ${fmtPct(top.w, top.l)} win rate`)}
   </div>` : "";
   const latest = tourOf(D.latest);
   return {
