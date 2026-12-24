@@ -226,6 +226,62 @@ function hallParts() {
 }
 
 // ---------- race for 1st ----------
+// a player box that lists matches as you type, by current name or alt. st is the table being raced
+function mountPicker(q, box, st, scope, current, choose) {
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || x.toLowerCase().trim();
+  const rank = (k, v) => (k === v ? 0 : k.startsWith(v) ? 1 : (" " + k).includes(" " + v) ? 2 : k.includes(v) ? 3 : 9);
+  const here = new Map(st.map((x, i) => [x.p, { x, i }]));
+  const people = D.stats.overall.map((x) => ({ p: x.p, g: x.w + x.l, keys: [x.p, ...(D.alts[x.p] || [])].map((n) => [n, norm(n)]) }));
+  let shown = [], active = -1;
+  const close = () => { box.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); shown = []; active = -1; };
+  const setActive = (i) => {
+    active = i;
+    box.querySelectorAll('[role="option"]').forEach((el, k) => el.setAttribute("aria-selected", String(k === i)));
+    const el = document.getElementById(`racer-${i}`);
+    if (el) { q.setAttribute("aria-activedescendant", el.id); el.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant");
+  };
+  const render = (all) => {
+    const v = all === true ? "" : norm(q.value);
+    if (!v) shown = st.slice(0, 8).map((x) => ({ p: x.p }));
+    else {
+      shown = people.map((m) => {
+        const [r, name] = m.keys.map(([n, k]) => [rank(k, v), n]).sort((a, b) => a[0] - b[0])[0];
+        return { p: m.p, r, g: m.g, alt: name === m.p ? null : name, out: !here.has(m.p) };
+      }).filter((m) => m.r < 9).sort((a, b) => a.out - b.out || a.r - b.r || b.g - a.g || byName(a.p, b.p)).slice(0, 8);
+    }
+    box.innerHTML = shown.map((m, i) => {
+      const h = here.get(m.p), meta = h ? `${ordinal(h.i + 1)} · ${h.x.w}–${h.x.l}` : `no ${scope} record, opens all-time`;
+      return `<div id="racer-${i}" role="option" aria-selected="false"><b>${esc(m.p)}</b><span>${esc(m.alt ? `played as ${m.alt} · ${meta}` : meta)}</span></div>`;
+    }).join("") || `<p class="sg-none">${esc(`No player matches “${q.value.trim()}”.`)}</p>`;
+    box.hidden = false;
+    box.scrollTop = 0;
+    q.setAttribute("aria-expanded", "true");
+    setActive(v && shown.length ? 0 : -1);
+  };
+  const take = (i) => {
+    const m = shown[i];
+    if (!m) return;
+    close();
+    if (m.out) { location.hash = raceHref("All-time", m.p); return; }
+    choose(m.p);
+    q.blur();
+  };
+  q.addEventListener("focus", () => { q.select(); render(true); });
+  q.addEventListener("click", () => { if (box.hidden) render(true); });
+  q.addEventListener("input", render);
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (box.hidden) return render(true);
+      if (shown.length) setActive(e.key === "ArrowDown" ? (active + 1) % shown.length : (Math.max(active, 0) + shown.length - 1) % shown.length);
+    } else if (e.key === "Enter") { e.preventDefault(); take(active); }
+    else if (e.key === "Escape" && !box.hidden) { e.preventDefault(); close(); q.value = current(); q.select(); }
+  });
+  q.addEventListener("blur", () => { close(); q.value = current(); });
+  box.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the box while clicking
+  box.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) take(Number(o.id.slice(6))); });
+  box.addEventListener("mousemove", (e) => { const o = e.target.closest('[role="option"]'); if (o) setActive(Number(o.id.slice(6))); });
+}
 function racePage(scopeArg, who) {
   const scopes = ["All-time", ...D.tiers.filter((x) => raceList(x).length > 1)];
   const scope = scopes.find((x) => x.toLowerCase() === String(scopeArg || "").toLowerCase()) || (scopeArg ? null : activeTiers().find((x) => scopes.includes(x)) || "All-time");
@@ -247,8 +303,7 @@ function racePage(scopeArg, who) {
       <div class="race">
         <section class="lanes" aria-label="Standings" data-lanes></section>
         <section class="race-me">
-          <label class="race-pick">Player<input list="racers" data-who autocomplete="off" spellcheck="false"></label>
-          <datalist id="racers">${st.map((x) => `<option value="${esc(x.p)}"></option>`).join("")}</datalist>
+          <div class="race-pick"><label for="racer">Player</label><input id="racer" data-who type="text" placeholder="Name or alt" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="racers"><div id="racers" role="listbox" aria-label="Players" hidden></div></div>
           <p data-now></p>
           <label for="rw"><span>Next wins</span><b data-vw>0</b></label><input id="rw" type="range" min="0" max="25" step="1" value="0">
           <label for="rl"><span>Next losses</span><b data-vl>0</b></label><input id="rl" type="range" min="0" max="25" step="1" value="0">
@@ -284,8 +339,7 @@ function racePage(scopeArg, who) {
         draw();
       };
       pick.value = me.p;
-      pick.addEventListener("focus", () => pick.select());
-      pick.addEventListener("change", () => { const p = NAMES.get(pick.value.trim().toLowerCase()); if (p && st.some((x) => x.p === p)) choose(p); else pick.value = me.p; });
+      mountPicker(pick, $("#racers"), st, scope, () => me.p, choose);
       rw.addEventListener("input", draw); rl.addEventListener("input", draw);
       lanes.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b && b.dataset.p !== me.p) { choose(b.dataset.p); lanes.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); } });
       draw();
