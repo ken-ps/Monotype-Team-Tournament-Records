@@ -221,6 +221,22 @@ for (const m of managerRows) {
 }
 for (const t of tours) t.ringHolders = [...new Set(t.ringHolders)];
 
+// ---------- Smogon profiles ----------
+// smogon-ids.csv: player,smogon_id. The id is the number in the person's Smogon profile address.
+const smogon = {};
+const smogonOwner = new Map();
+const knownPeople = new Set(tours.flatMap((t) => [...t.rows.map((r) => r.player), ...Object.values(t.managers).flat()]));
+for (const r of fs.existsSync(path.join(DATA, "smogon-ids.csv")) ? readTable("smogon-ids.csv", ["player", "smogon_id"]) : []) {
+  const where = `line ${r._line}`;
+  if (!r.player || !/^[1-9]\d*$/.test(r.smogon_id || "")) { err("smogon-ids.csv", `${where} needs a player and a Smogon ID number`); continue; }
+  const main = resolve(r.player), id = Number(r.smogon_id);
+  if (!knownPeople.has(main)) { warn("smogon-ids.csv", `${where}: "${r.player}" isn't a player or manager in any tournament`); continue; }
+  if (smogon[main] && smogon[main] !== id) { warn("smogon-ids.csv", `${where}: ${main} already has the ID ${smogon[main]}, so ${id} is ignored`); continue; }
+  if (smogonOwner.has(id) && smogonOwner.get(id) !== main) warn("smogon-ids.csv", `${where}: ${main} and ${smogonOwner.get(id)} have the same ID (${id}). If they're the same person, add one to aliases.csv`);
+  smogon[main] = id;
+  smogonOwner.set(id, main);
+}
+
 // ---------- possible duplicate players ----------
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 1) return 2;
@@ -337,6 +353,7 @@ const out = {
   stats,
   rings,
   alts,
+  smogon,
   extra,
   about: JSON.parse(fs.readFileSync(path.join(DATA, "about.json"), "utf8")),
   checks: warnings,
