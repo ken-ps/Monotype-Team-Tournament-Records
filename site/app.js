@@ -78,10 +78,10 @@ function sortableTable(el, cols, rows, opts = {}) {
     ${opts.caption ? `<caption class="sr">${esc(opts.caption)}</caption>` : ""}
     <thead><tr>${cols.map((c) => `<th scope="col" class="${c.num ? "num" : ""}" data-key="${c.key}">${c.get ? `<button type="button">${esc(c.label)}</button>` : esc(c.label)}</th>`).join("")}</tr></thead>
     <tbody></tbody></table></div>
-    ${opts.pageSize ? '<div style="display:flex;justify-content:center;margin-top:22px"><button type="button" class="chip" data-more hidden></button></div>' : ""}`;
+    ${opts.pageSize ? '<div class="chips" style="justify-content:center;margin-top:22px"><button type="button" class="chip" data-more hidden></button>' + (opts.showAll ? '<button type="button" class="chip" data-every hidden></button>' : "") + "</div>" : ""}`;
   const tbody = el.querySelector("tbody");
   const ths = [...el.querySelectorAll("th")];
-  const moreBtn = el.querySelector("[data-more]");
+  const moreBtn = el.querySelector("[data-more]"), allBtn = el.querySelector("[data-every]");
   let current = rows;
   function draw() {
     const col = cols.find((c) => c.key === sortKey);
@@ -105,6 +105,7 @@ function sortableTable(el, cols, rows, opts = {}) {
       const left = sorted.length - shown.length;
       moreBtn.hidden = left <= 0;
       moreBtn.textContent = `Show the next ${Math.min(left, opts.pageSize)}`;
+      if (allBtn) { allBtn.hidden = left <= opts.pageSize; allBtn.textContent = `Show all ${sorted.length}`; }
     }
   }
   el.querySelectorAll("th button").forEach((b) =>
@@ -117,6 +118,7 @@ function sortableTable(el, cols, rows, opts = {}) {
     })
   );
   if (moreBtn) moreBtn.addEventListener("click", () => { limit += opts.pageSize; draw(); });
+  if (allBtn) allBtn.addEventListener("click", () => { limit = Infinity; draw(); });
   draw();
   return { update(list) { current = list; if (opts.pageSize) limit = opts.pageSize; draw(); } };
 }
@@ -210,71 +212,8 @@ function heroHtml(t, { kicker, title, lede, links = "", cta = "" }) {
 
 // ---------- pages ----------
 const pages = {
-  home() {
-    const t = tourOf(D.latest);
-    if (!t) return pages.alltime();
-    const s = seriesOf(t.series);
-    const rows = t.rows.map(rowObj);
-    const o = D.stats.overall;
-    const inLatest = new Map(rows.map((r) => [r.p, r]));
-    const climbers = o.filter((x) => x.m > 0 && x.k <= 25).sort((a, b) => b.m - a.m || a.k - b.k);
-    const fallers = o.filter((x) => x.m < 0 && x.k - x.m <= 25).sort((a, b) => a.m - b.m || a.k - b.k);
-    const movers = [...climbers.slice(0, fallers.length ? 3 : 4), ...fallers.slice(0, 1)];
-    const moverBlock = (x) => {
-      const r = inLatest.get(x.p);
-      const why = x.m > 0 ? `Now #${x.k} all-time${r ? ` after a ${r.w}–${r.l} ${esc(tourName(t))}` : ""}` : `Down to #${x.k} all-time`;
-      return `<a href="${playerHref(x.p)}"><span class="d big ${x.m > 0 ? "up" : "dn"}">${x.m > 0 ? "▲" : "▼"}${Math.abs(x.m)}</span><span class="who">${esc(x.p)}</span><span class="why">${why}</span></a>`;
-    };
-    const standouts = sortRows(rows.filter((r) => r.w + r.l >= 6)).slice(0, 5);
-    const winnerColor = s.color;
-    return {
-      title: "Latest",
-      color: true,
-      html: heroHtml(t, {
-        kicker: `${esc(s.name)} ${esc(t.edition)} champions`,
-        title: esc(t.winner || tourName(t)),
-        lede: rosterSentence(t),
-        cta: `<div class="cta"><a class="solid" href="${tourHref(t.id)}"><span>See the roster</span></a><a class="line" href="${tourHref(t.id)}#standings"><span>Final standings</span></a></div>`,
-      }) + `<div class="wrap">
-        ${movers.length ? `<section><h2 class="d" style="margin-bottom:18px">Who moved</h2><div class="blocks">${movers.map(moverBlock).join("")}</div></section>` : ""}
-        <div class="cols sec">
-          <section><h2 class="d">Season standouts</h2><p class="sub" style="margin-bottom:14px">Best records in ${esc(tourName(t))}, six games or more.</p><div data-t="standouts"></div></section>
-          <section class="narrow"><h2 class="d">Final table</h2><p class="sub" style="margin-bottom:14px">${esc(tourName(t))}, by team record.</p><div data-t="table"></div></section>
-        </div>
-        <section class="sec">
-          <div class="sec-head"><h2 class="d" style="font-size:56px">All-time top 10</h2><div data-chips></div></div>
-          <div data-t="top"></div>
-          <a class="more" data-full href="#/all-time">Full leaderboard</a>
-        </section>
-      </div>`,
-      mount(root) {
-        const anyPrice = standouts.some((r) => r.price != null);
-        sortableTable(root.querySelector('[data-t="standouts"]'), [
-          { key: "p", label: "Player", cls: "player", rowHeader: true, cell: (r) => pLink(r.p) },
-          { key: "team", label: "Team", cls: "sec2", cell: (r) => esc(r.team) },
-          ...(anyPrice ? [{ key: "price", label: "Price", num: true, cls: "sec2", cell: (r) => fmtInt(r.price) }] : []),
-          { key: "w", label: "Record", num: true, cell: (r) => `<span class="d rec">${r.w}–${r.l}</span>` },
-        ], standouts, { sortKey: "none", empty: "Nobody played six games or more." });
-        sortableTable(root.querySelector('[data-t="table"]'), [
-          { key: "i", label: "#", num: true, cell: (x) => `<span class="d rec" style="color:${x.name === t.winner ? winnerColor : "var(--dim)"}">${t.teams.indexOf(x) + 1}</span>` },
-          { key: "name", label: "Team", rowHeader: true, cell: (x) => (x.name === t.winner ? `<b>${esc(x.name)}</b>` : esc(x.name)) },
-          { key: "w", label: "Record", num: true, cell: (x) => (x.name === t.winner ? `<b>${x.w}–${x.l}</b>` : `${x.w}–${x.l}`) },
-        ], t.teams, { sortKey: "none" });
-        let scope = null;
-        const host = root.querySelector('[data-t="top"]'), chips = root.querySelector("[data-chips]"), full = root.querySelector("[data-full]");
-        const drawTop = () => {
-          const key = scope ? `series:${scope}` : "overall";
-          const sr = scope ? seriesOf(scope) : null;
-          chips.innerHTML = `<div class="chips" aria-label="Series"><button type="button" class="chip" data-s="" aria-pressed="${!scope}">All</button>${D.series.map((x) => `<button type="button" class="chip series" data-s="${esc(x.id)}" style="background:${x.color}" aria-pressed="${scope === x.id}">${esc(x.id)}</button>`).join("")}</div>`;
-          chips.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { scope = b.dataset.s || null; drawTop(); }));
-          sortableTable(host, boardCols({ showMove: true, showRings: true, showPrice: false }).filter((c) => !["g", "t"].includes(c.key) || c.key === "t"), D.stats[key].slice(0, 10), { sortKey: "k", dir: "asc" });
-          full.href = scope ? seriesHref(scope) : "#/all-time";
-          full.textContent = `Full ${sr ? sr.id : "all-time"} leaderboard of ${D.stats[key].length} players`;
-        };
-        drawTop();
-      },
-    };
-  },
+  home() { return homePage(); },
+  race(scope, who) { return racePage(scope, who); },
 
   alltime() { return leaderboardPage(null); },
   series(id) { return seriesOf(id) ? leaderboardPage(id) : notFound(); },
@@ -355,7 +294,6 @@ const pages = {
             root.querySelector('[data-t="tiers"]').hidden = b.dataset.view !== "tiers";
           }));
         }
-        if (location.hash.endsWith("#standings")) root.querySelector("#standings")?.scrollIntoView();
       },
     };
   },
@@ -370,7 +308,6 @@ const pages = {
     const hist = [];
     for (const t of D.tournaments) for (const r of t.rows) if (r[0] === p) hist.push({ t, ...rowObj(r), won: t.rings.includes(p) });
     const ringTours = D.tournaments.filter((t) => t.rings.includes(p));
-    const best = [...hist].sort((a, b) => b.w - a.w || a.l - b.l)[0];
     const mates = new Map();
     for (const h of hist) for (const r of h.t.rows) if (r[1] === h.team && r[0] !== p) mates.set(r[0], (mates.get(r[0]) || 0) + 1);
     const topMates = [...mates].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1] || byName(a[0], b[0])).slice(0, 5);
@@ -378,7 +315,7 @@ const pages = {
     for (const s of D.series) {
       const list = D.stats[`series:${s.id}`] || [];
       const x = list.find((y) => y.p === p);
-      if (x) ranks.push({ label: s.name.replace(/^Monotype /, ""), href: seriesHref(s.id), color: s.color, x, of: list.length });
+      if (x) ranks.push({ label: s.name.replace(/^Monotype /, ""), short: s.id, href: seriesHref(s.id), color: s.color, x, of: list.length });
     }
     const tierRanks = D.tiers.map((tier) => {
       const list = D.stats[`tier:${tier}`] || [];
@@ -390,51 +327,31 @@ const pages = {
     // tournaments they only managed still belong in their history
     const histAll = [...hist, ...managed.filter((m) => !hist.some((h) => h.t === m.t)).map((m) => ({ t: m.t, team: m.team, won: m.won, mgrOnly: true, w: null, l: null, price: null, round: null }))]
       .sort((a, b) => D.tournaments.indexOf(a.t) - D.tournaments.indexOf(b.t));
-    const bars = hist.map((h) => {
-      const height = Math.max(6, Math.round(pct(h.w, h.l) * 1.7));
-      return `<a class="bar-col" href="${tourHref(h.t.id)}" title="${esc(tourName(h.t))}: ${esc(h.team)}, ${h.w}–${h.l}"><span class="bar-rec${h.won ? " won" : ""}">${h.w}–${h.l}</span><span class="bar${h.won ? " won" : ""}" style="height:${height}px;background:${colorOf(h.t.series)}"></span></a>`;
-    }).join("");
-    const labels = hist.map((h) => `<span>${esc(tourName(h.t))}<br>${esc(h.team)}</span>`).join("");
-    const usedSeries = D.series.filter((s) => hist.some((h) => h.t.series === s.id));
+    const card = cardInfo(p);
+    const lists = [
+      topMates.length ? `<section><h2 class="d">Most-shared rosters</h2><ul class="plain">${topMates.map(([m, n]) => `<li>${pLink(m)}<span>${n} tournaments</span></li>`).join("")}</ul></section>` : "",
+      managed.length ? `<section><h2 class="d">Managed</h2><ul class="plain">${managed.map((m) => `<li><a href="${tourHref(m.t.id)}">${esc(tourName(m.t))}</a><span>${esc(m.team)}${m.won ? ' <b class="gold">Ring</b>' : ""}</span></li>`).join("")}</ul></section>` : "",
+      ringTours.length ? `<section><h2 class="d">Rings</h2><ul class="plain">${ringTours.map((t) => `<li><a href="${tourHref(t.id)}">${esc(tourName(t))}</a><span>${esc(t.winner)}</span></li>`).join("")}</ul></section>` : "",
+    ].filter(Boolean);
     return {
       title: p,
       html: `<div class="wrap page-head">
-        <p class="crumbs" style="color:var(--gd)">${o.k <= 3 ? `Ranked ${ordinalWord(o.k)} all-time` : `Ranked #${o.k} of ${D.stats.overall.length} all-time`}</p>
-        <h1 class="d" style="max-width:none">${esc(p)}</h1>
-        ${alts.length ? `<p class="lede" style="margin-top:12px">Also played as ${alts.map(esc).join(", ")}</p>` : ""}
-        <p class="chips" style="margin:18px 0 0"><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare with another player</a>${smogonLink(p, "chip")}</p>
-        <div class="stats">
-          <div><div class="d v">${o.w}–${o.l}</div><div class="k">Record</div></div>
-          <div><div class="d v">${fmtPct(o.w, o.l)}</div><div class="k">Win rate</div></div>
-          <div><div class="d v gold">${ringTours.length}</div><div class="k">Rings</div></div>
-          <div><div class="d v">${o.t}</div><div class="k">Played in</div></div>
-          ${managed.length ? `<div><div class="d v">${managed.length}</div><div class="k">Managed</div></div>` : ""}
-        </div>
-      </div>
-      <div class="wrap">
-        <section class="sec">
-          <div class="sec-head"><h2 class="d" style="font-size:56px">Career</h2>
-            <div class="legend">${usedSeries.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name.replace(/^Monotype /, ""))}</span>`).join("")}${ringTours.length ? '<span><i class="won"></i>Won it</span>' : ""}</div>
+        <div class="player-top">
+          ${cardHtml(card)}
+          <div class="player-side">
+            <div>${alts.length ? `<p class="sub" style="margin:0 0 14px">Also played as ${alts.map(esc).join(", ")}</p>` : ""}
+            <p class="chips" style="margin:0"><button type="button" class="chip solid" data-share>Copy card</button><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare</a><a class="chip" href="${raceHref("All-time", p)}">Race for 1st</a>${smogonLink(p, "chip")}</p></div>
+            ${card.badges.length ? `<section><h2 class="d">Badges</h2><div class="badges">${card.badges.map((b) => `<span>${STAR}${esc(b)}</span>`).join("")}</div></section>` : ""}
+            <section><h2 class="d">Rankings</h2>${ratingsHtml([...ranks, ...tierRanks])}</section>
           </div>
-          <div class="chart" style="--n:${hist.length}"><div class="bars" style="min-width:${hist.length * 88}px">${bars}</div><div class="labels" style="min-width:${hist.length * 88}px">${labels}</div></div>
-        </section>
-        <div class="cols sec">
-          <section><h2 class="d" style="margin-bottom:14px">Where they rank</h2><div data-t="ranks"></div></section>
-          <section class="narrow" style="display:flex;flex-direction:column;gap:28px">
-            ${best ? `<div class="callout" style="background:${colorOf(best.t.series)}"><div><p class="lab">Career high</p><p class="d big">${best.w}–${best.l} in ${esc(tourName(best.t))}</p><p>With ${esc(best.team)}${best.won ? ", and they won it" : ""}.</p></div></div>` : ""}
-            ${topMates.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Most-shared rosters</h2><ul class="plain">${topMates.map(([m, n]) => `<li>${pLink(m)}<span>${n} tournaments</span></li>`).join("")}</ul></div>` : ""}
-            ${managed.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Managed</h2><ul class="plain">${managed.map((m) => `<li><a href="${tourHref(m.t.id)}">${esc(tourName(m.t))}</a><span>${esc(m.team)}${m.won ? ' <b class="gold">Ring</b>' : ""}</span></li>`).join("")}</ul></div>` : ""}
-            ${ringTours.length ? `<div><h2 class="d" style="font-size:32px;margin-bottom:8px">Rings</h2><ul class="plain">${ringTours.map((t) => `<li><a href="${tourHref(t.id)}">${esc(tourName(t))}</a><span>${esc(t.winner)}</span></li>`).join("")}</ul></div>` : ""}
-          </section>
         </div>
-        <section class="sec"><h2 class="d" style="font-size:56px;margin-bottom:14px">Every tournament</h2><div data-t="hist"></div></section>
+        ${neighborsHtml(p)}
+        ${lists.length ? `<div class="cols sec trio">${lists.join("")}</div>` : ""}
+        <section class="sec"><h2 class="d big-h">Every tournament</h2><div data-t="hist"></div></section>
       </div>`,
       mount(root) {
-        sortableTable(root.querySelector('[data-t="ranks"]'), [
-          { key: "label", label: "Series or tier", rowHeader: true, cell: (r) => (r.color ? `${swatch(r.color)}<a href="${r.href}" style="color:var(--tx);font-weight:700;text-decoration:none">${esc(r.label)}</a>` : `<a href="${r.href}" style="color:var(--s2);font-weight:600;text-decoration:none">${esc(r.label)}</a>`) },
-          { key: "w", label: "Record", num: true, cell: (r) => `${r.x.w}–${r.x.l}` },
-          { key: "k", label: "Rank", num: true, cell: (r) => `<span class="d" style="font-size:26px">${r.x.k}</span> <span class="dim">of ${r.of}</span>` },
-        ], [...ranks, ...tierRanks], { sortKey: "none" });
+        root.querySelector("[data-share]").addEventListener("click", (e) => shareCard(card, e.currentTarget));
+        root.querySelector("[data-all]")?.addEventListener("click", (e) => { root.querySelector("[data-rest]").hidden = false; e.currentTarget.remove(); });
         sortableTable(root.querySelector('[data-t="hist"]'), [
           { key: "i", label: "Tournament", get: (h) => D.tournaments.indexOf(h.t), desc: false, cell: (h) => `${swatch(colorOf(h.t.series))}<a href="${tourHref(h.t.id)}">${esc(tourName(h.t))}</a>` },
           { key: "team", label: "Team", get: (h) => h.team, desc: false, cell: (h) => esc(h.team) + (mgrsOf(h.t, h.team).includes(p) ? mgrTag : "") + (h.won ? ' <span class="gold" style="font-weight:800;margin-left:6px">Ring</span>' : "") },
@@ -539,17 +456,7 @@ const pages = {
   champions() {
     const wins = new Map();
     for (const t of D.tournaments) if (t.winner) wins.set(t.winner, [...(wins.get(t.winner) || []), t]);
-    const walls = D.series.map((s) => {
-      const ts = D.tournaments.filter((t) => t.series === s.id);
-      return `<section class="sec" style="margin-top:44px">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">${swatch(s.color).replace("12px;height:12px", "16px;height:16px")}<h2 class="d" style="font-size:40px">${esc(s.name)}</h2><span class="dim" style="font-size:15px">${ts.length} ${ts.length === 1 ? "edition" : "editions"}</span></div>
-        <div class="wall">${ts.map((t) => {
-          const n = (wins.get(t.winner) || []).length;
-          return `<a class="pen" href="${tourHref(t.id)}"><span class="flag${t.id === D.latest ? " latest" : ""}" style="background:${s.color}"><span class="d">${esc(t.edition)}</span></span><span class="tm">${esc(t.winner || "Not recorded")}</span>${n > 1 ? `<span class="x">×${n} titles</span>` : ""}${t.id === D.latest ? '<span class="x">Latest</span>' : ""}</a>`;
-        }).join("")}</div>
-      </section>`;
-    }).join("");
-    const ring = D.rings.overall;
+    const hall = hallParts();
     const repeats = [...wins].filter(([, ts]) => ts.length > 1).sort((a, b) => b[1].length - a[1].length);
     const callouts = repeats.map(([team, ts]) => {
       const same = ts.every((t) => t.series === ts[0].series);
@@ -574,16 +481,8 @@ const pages = {
     return {
       title: "Champions",
       html: `<div class="wrap page-head">
-        <h1 class="d">Champions</h1>
-        ${walls}
-        <div class="cols" style="margin-top:72px">
-          <section>
-            <h2 class="d" style="font-size:56px;margin-bottom:18px">Most rings</h2>
-            ${ring[0] ? `<a class="ring-top" href="${playerHref(ring[0][0])}"><span class="d">${ring[0][1]}</span><span style="display:flex;flex-direction:column;gap:4px;padding-bottom:8px"><span style="font-size:40px;font-weight:800;line-height:1">${esc(ring[0][0])}</span></span></a>` : ""}
-            <ol class="plain ring-list">${ring.slice(1, 10).map(([p, n]) => `<li><span class="d">${n}</span>${pLink(p)}</li>`).join("")}</ol>
-          </section>
-          ${repeats.length ? `<section class="narrow" style="display:flex;flex-direction:column;gap:18px"><h2 class="d" style="font-size:56px">Repeat champions</h2>${callouts}</section>` : ""}
-        </div>
+        ${hall.html}
+        ${repeats.length ? `<section class="sec"><h2 class="d big-h">Repeat champions</h2><div class="callouts">${callouts}</div></section>` : ""}
         ${mgrs.length ? `<section class="sec" style="margin-top:72px">
           <div class="sec-head"><h2 class="d" style="font-size:56px">Winningest managers</h2>
             <div class="chips" role="group" aria-label="Sort managers by"><button type="button" class="chip" data-mview="titles" aria-pressed="true">Most titles</button><button type="button" class="chip" data-mview="record" aria-pressed="false">Best record</button></div>
@@ -593,6 +492,7 @@ const pages = {
         </section>` : ""}
       </div>`,
       mount(root) {
+        hall.mount(root);
         const host = root.querySelector('[data-t="mgrs"]');
         if (!host) return;
         const note = root.querySelector("[data-mnote]");
@@ -778,7 +678,7 @@ function leaderboardPage(seriesId) {
       ${s ? `<div class="chips" style="margin-top:24px" aria-label="Editions">${ts.map((t) => `<a class="chip" href="${tourHref(t.id)}">${esc(t.edition)}</a>`).join("")}</div>` : ""}
       ${blocks}
       ${filterControls(seriesChips(s && s.id, (id) => (id ? seriesHref(id) : "#/all-time")))}
-      <div data-t="board"></div>
+      ${s ? '<div data-t="board"></div>' : '<div class="with-side"><div data-t="board"></div><aside><section class="trivia panel" aria-label="Trivia" data-trivia></section></aside></div>'}
       <p class="note" style="margin-top:24px">Click any column to sort by it.${latest && (!s || latest.series === s.id) ? ` Move compares each rank with the table before ${esc(tourName(latest))}.` : ""} <a href="#/about">How the score works</a>.</p>
     </div>`,
     mount(root) {
@@ -788,8 +688,9 @@ function leaderboardPage(seriesId) {
       });
       const table = sortableTable(root.querySelector('[data-t="board"]'),
         boardCols({ showMove: !s || (latest && latest.series === s.id), showRound: s && s.showRound, showPrice: s ? s.showPrice : true, showRings: true }),
-        rows, { sortKey: "s", tieBreak: (a, b) => byName(a.p, b.p), pageSize: 50, caption: "Leaderboard" });
+        rows, { sortKey: "s", tieBreak: (a, b) => byName(a.p, b.p), pageSize: s ? 50 : 25, showAll: !s, caption: "Leaderboard" });
       wireFilters(root, rows, table);
+      mountTrivia(root.querySelector("[data-trivia]"));
     },
   };
 }
@@ -1001,6 +902,7 @@ function route() {
     : kind === "series" ? pages.series(arg)
     : kind === "tours" ? pages.tours()
     : kind === "tour" ? pages.tour(arg)
+    : kind === "race" ? pages.race(arg, arg2)
     : kind === "tiers" ? pages.tiers()
     : kind === "tier" ? pages.tier(arg)
     : kind === "player" ? pages.player(arg || "")
@@ -1015,7 +917,8 @@ function route() {
   document.title = `${page.title} · ${D.settings.title}`;
   const navKey = page.nav || (!kind ? "#/" : kind === "tour" ? seriesHref(tourOf(arg)?.series || "") : kind === "player" ? "#/all-time" : kind === "tours" ? "#/champions" : `#/${kind}`);
   document.querySelectorAll("#nav a").forEach((a) => (a.getAttribute("href") === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  if (!location.hash.endsWith("#standings")) window.scrollTo(0, 0);
+  const spot = document.getElementById(location.hash.slice(1).split("#")[1] || "");
+  if (spot) spot.scrollIntoView(); else window.scrollTo(0, 0);
   if (route.started) main.focus({ preventScroll: true });
   route.started = true;
 }
@@ -1030,6 +933,7 @@ fetch("data.json")
       ["#/all-time", "All-time"],
       ...D.series.map((s) => [seriesHref(s.id), s.id]),
       ["#/tiers", "Tiers"],
+      ["#/race", "Race"],
       ["#/champions", "Champions"],
       ["#/compare", "Compare"],
       ["#/about", "About"],

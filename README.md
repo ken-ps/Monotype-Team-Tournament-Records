@@ -108,5 +108,5 @@ python3 -m http.server 8000 --directory dist        # then open http://localhost
 
 The home page always features the last tournament listed in `tournaments.csv`, in its series colour, and rank movement (▲3 / ▼5) compares each table with the same table before that tournament. Visitors can switch between dark and light mode; the site starts from their device's setting and remembers their choice.
 
-The site uses the Sofia Sans and Sofia Sans Extra Condensed typefaces, bundled in `site/fonts/` under the SIL Open Font License.
+The site uses the Big Shoulders Display and Barlow typefaces, bundled in `site/fonts/` under the SIL Open Font License.
 
