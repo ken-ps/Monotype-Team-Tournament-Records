@@ -171,8 +171,11 @@ td.sec2 { color: var(--s2); }
 .empty { padding: 18px 14px; color: var(--mu); }
 
 /* ---------- compare ---------- */
-.cmp-names { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; margin-top: 36px; padding-bottom: 16px; border-bottom: 2px solid var(--rs); }
+.cmp-names { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 16px; margin-top: 36px; padding-bottom: 16px; border-bottom: 2px solid var(--rs); }
 .cmp-names > div { min-width: 0; overflow-wrap: anywhere; }
+.cmp-names .ext { display: block; width: fit-content; padding: 10px 0; font-size: 15px; font-weight: 700; color: var(--s2); }
+.cmp-names .ext:hover { color: var(--tx); }
+.cmp-names > :last-child .ext { margin-left: auto; }
 .cmp-and { font-size: 40px; color: var(--mu); }
 table.cmp tbody th { font-weight: 600; color: var(--s2); }
 td.cmp-win { font-weight: 800; color: var(--tx); box-shadow: inset 0 -3px 0 var(--gd); }

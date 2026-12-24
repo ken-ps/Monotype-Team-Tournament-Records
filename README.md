@@ -47,6 +47,7 @@ You can do all of this on the GitHub website.
 | To… | Edit |
 | --- | --- |
 | Link an alt to a player's main name | `data/aliases.csv`: add `alt name,main name` |
+| Link a player to their Smogon profile | `data/smogon-ids.csv`: add `player,smogon_id`, where the ID is the number in their profile address |
 | Add a new kind of tournament | `data/series.csv`: add a row with a short id (no `-`), a full name, whether to show price and draft-round columns, and its colour (like `#d7192a`). Then add tournaments as above, e.g. `MSL-I.csv`. |
 | Add or fix managers | `data/managers.csv`: one row per manager with `tournament,team,manager`. The team must match a team in that tournament's results file. Managers of the winning team get a ring even if they didn't play. |
 | Fix a result | Edit the row in that tournament's results file |

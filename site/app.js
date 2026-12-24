@@ -13,6 +13,8 @@ const fmtPct = (w, l) => (w + l ? pct(w, l).toFixed(1) + "%" : "–");
 const rec = (w, l) => `<span class="nw">${w}–${l}</span>`;
 const byName = (a, b) => a.toLowerCase().localeCompare(b.toLowerCase());
 const playerHref = (p) => `#/player/${encodeURIComponent(p)}`;
+// link to someone's Smogon profile; empty when their ID isn't in data/smogon-ids.csv
+const smogonLink = (p, cls) => (D.smogon && D.smogon[p] ? `<a class="${cls}" href="https://www.smogon.com/forums/members/${D.smogon[p]}/" target="_blank" rel="noopener" aria-label="${esc(p)} on Smogon (opens in a new tab)"><span>Smogon profile <span aria-hidden="true">↗</span></span></a>` : "");
 const pLink = (p) => `<a href="${playerHref(p)}">${esc(p)}</a>`;
 const tourHref = (id) => `#/tour/${encodeURIComponent(id)}`;
 const seriesHref = (id) => `#/series/${encodeURIComponent(id)}`;
@@ -400,7 +402,7 @@ const pages = {
         <p class="crumbs" style="color:var(--gd)">${o.k <= 3 ? `Ranked ${ordinalWord(o.k)} all-time` : `Ranked #${o.k} of ${D.stats.overall.length} all-time`}</p>
         <h1 class="d" style="max-width:none">${esc(p)}</h1>
         ${alts.length ? `<p class="lede" style="margin-top:12px">Also played as ${alts.map(esc).join(", ")}</p>` : ""}
-        <p style="margin:18px 0 0"><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare with another player</a></p>
+        <p class="chips" style="margin:18px 0 0"><a class="chip" href="#/compare/${encodeURIComponent(p)}/">Compare with another player</a>${smogonLink(p, "chip")}</p>
         <div class="stats">
           <div><div class="d v">${o.w}–${o.l}</div><div class="k">Record</div></div>
           <div><div class="d v">${fmtPct(o.w, o.l)}</div><div class="k">Win rate</div></div>
@@ -517,7 +519,7 @@ const pages = {
       nav: "#/compare",
       html: head + `</div>
       <div class="wrap">
-        <div class="cmp-names"><div>${nameCell(a)}</div><div class="cmp-and d">&amp;</div><div style="text-align:right">${nameCell(b)}</div></div>
+        <div class="cmp-names"><div>${nameCell(a)}${smogonLink(a, "ext")}</div><div class="cmp-and d">&amp;</div><div style="text-align:right">${nameCell(b)}${smogonLink(b, "ext")}</div></div>
         <section class="sec" style="margin-top:28px">${table(overall)}</section>
         <div class="cols sec">
           <section><h2 class="d" style="margin-bottom:14px">By series</h2>${table(seriesRows, "Series")}</section>
@@ -967,6 +969,7 @@ function managerPage(p, managed) {
       <h1 class="d" style="max-width:none">${esc(p)}</h1>
       ${alts.length ? `<p class="lede" style="margin-top:12px">Also known as ${alts.map(esc).join(", ")}</p>` : ""}
       <p class="lede" style="margin-top:12px">Managed ${managed.length === 1 ? "a team" : `${managed.length} teams`}${ringTours.length ? ` and won ${ringTours.length === 1 ? "a title" : `${ringTours.length} titles`}` : ""}.</p>
+      ${smogonLink(p, "chip") ? `<p style="margin:18px 0 0">${smogonLink(p, "chip")}</p>` : ""}
       <div class="stats">
         <div><div class="d v gold">${ringTours.length}</div><div class="k">Rings</div></div>
         <div><div class="d v">${managed.length}</div><div class="k">Teams managed</div></div>
