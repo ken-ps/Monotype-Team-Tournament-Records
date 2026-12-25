@@ -36,6 +36,7 @@ function closestRace(scope, active) {
 // Questions are written from the records, so every new tournament adds its own.
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+const endStop = (x) => (x.endsWith(".") ? x : `${x}.`); // some names already end in a full stop
 const triviaKinds = {
   record() {
     const t = pickOne(D.tournaments.filter((x) => x.winner));
@@ -47,6 +48,22 @@ const triviaKinds = {
   team() {
     const t = pickOne(D.tournaments.filter((x) => x.winner));
     return { key: `team:${t.id}`, text: `Which team won ${tourName(t)}?`, a: t.winner, opts: [t.winner, ...shuffle(t.teams.filter((x) => x.name !== t.winner)).slice(0, 2).map((x) => x.name)] };
+  },
+  manager() {
+    const t = pickOne(D.tournaments.filter((x) => x.winner));
+    const ms = (t.managers || {})[t.winner] || [];
+    const others = [...new Set(Object.values(t.managers || {}).flat())].filter((m) => !ms.includes(m));
+    if (!ms.length || others.length < 2) return null;
+    const a = pickOne(ms), co = ms.filter((m) => m !== a);
+    return { key: `manager:${t.id}`, text: `Who managed ${t.winner} to the ${tourName(t)} title?`, a, opts: [a, ...shuffle(others).slice(0, 2)], more: co.length ? endStop(`Co-managed with ${co.join(" and ")}`) : "" };
+  },
+  games() {
+    const t = pickOne(D.tournaments);
+    const by = new Map();
+    for (const x of t.rows.map(rowObj)) { const o = by.get(x.p) || { p: x.p, w: 0, l: 0 }; o.w += x.w; o.l += x.l; by.set(x.p, o); }
+    const st = [...by.values()].sort((a, b) => b.w - a.w), top = st[0];
+    if (st.length < 3 || st[1].w === top.w) return null; // skip ties
+    return { key: `games:${t.id}`, text: `Who won the most games in ${tourName(t)}?`, a: top.p, opts: [top.p, ...shuffle(st.slice(1, 8)).slice(0, 2).map((x) => x.p)], more: `${top.p} went ${top.w}–${top.l}.` };
   },
   wins() { return mostOf("wins", D.stats.overall.filter((x) => x.w >= 25).map((x) => [x.p, x.w]), "Which of these players has the most career wins?", (p, n) => `${p} has ${n}.`); },
   rings() { return mostOf("rings", D.rings.overall.filter((x) => x[1] >= 1), "Which of these players has the most rings?", (p, n) => `${p} has ${n}.`); },
@@ -77,7 +94,7 @@ function triviaDraw() {
   const { seen } = triviaState();
   let last = null;
   for (let i = 0; i < 60; i++) {
-    const q = triviaKinds[pickOne(["record", "record", "team", "team", "wins", "rings", "tier"])]();
+    const q = triviaKinds[pickOne(["record", "record", "team", "team", "manager", "manager", "games", "games", "wins", "rings", "tier"])]();
     if (!q || new Set(q.opts).size < 3) continue;
     last = q;
     if (!seen.includes(q.key)) break;
@@ -90,7 +107,7 @@ function mountTrivia(el) {
   if (!q) { el.remove(); return; }
   const draw = (focusNext) => {
     const s = triviaState();
-    const verdict = picked === null ? "" : `${picked === q.a ? "Correct." : `It was ${q.a}.`}${q.more ? ` ${q.more}` : ""}`;
+    const verdict = picked === null ? "" : `${picked === q.a ? "Correct." : endStop(`It was ${q.a}`)}${q.more ? ` ${q.more}` : ""}`;
     el.innerHTML = `<div class="tv-q"><p class="tv-h"><b>Trivia</b><span>${s.done ? `${s.right} of ${s.done} right` : ""}</span></p><p class="tv-t">${esc(q.text)}</p><p class="tv-v" role="status">${esc(verdict)}</p></div>
       <div class="tv-a">${q.opts.map((o, i) => `<button type="button" data-i="${i}" class="${picked === null ? "" : o === q.a ? "right" : o === picked ? "wrong" : ""}"${picked === null ? "" : ' aria-disabled="true"'}>${esc(o)}</button>`).join("")}<button type="button" class="tv-n" data-next>Next</button></div>`;
     el.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
