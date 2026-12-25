@@ -337,7 +337,12 @@ for (const t of tours) t.ringHolders = [...new Set(t.ringHolders)];
 // ---------- Smogon profile links ----------
 const smogon = {};
 const everyone = new Set(tours.flatMap((t) => [...t.rows.map((r) => r.player), ...Object.values(t.managers).flat()]));
-for (const p of new Set(byId.values())) if (everyone.has(p.name)) smogon[p.name] = p.link || p.ids[0];
+const otherIds = {}; // IDs of second accounts, so search finds those too
+for (const p of new Set(byId.values())) if (everyone.has(p.name)) {
+  smogon[p.name] = p.link || p.ids[0];
+  const rest = p.ids.filter((id) => id !== smogon[p.name]);
+  if (rest.length) otherIds[p.name] = rest;
+}
 for (const r of idRows) if (r.player && !everyone.has(resolve(r.player))) warn("smogon-ids.csv", `line ${r._line}: "${r.player}" isn't a player or manager in any tournament`);
 
 // ---------- possible duplicate players ----------
@@ -455,6 +460,7 @@ const out = {
   rings,
   alts,
   smogon,
+  otherIds,
   extra,
   about: JSON.parse(fs.readFileSync(path.join(DATA, "about.json"), "utf8")),
   checks: warnings,

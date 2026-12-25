@@ -743,7 +743,7 @@ function initSearch() {
   const games = new Map(D.stats.overall.map((x) => [x.p, x.w + x.l]));
   for (const p of people) {
     const keys = [[p, null], ...(D.alts[p] || []).map((a) => [a, a])];
-    items.push({ group: "Players", label: p, href: playerHref(p), keys: keys.map(([k, alt]) => ({ k: norm(k), alt })), weight: games.get(p) || 0, meta: null });
+    items.push({ group: "Players", label: p, href: playerHref(p), keys: keys.map(([k, alt]) => ({ k: norm(k), alt })), ids: [(D.smogon || {})[p], ...((D.otherIds || {})[p] || [])].filter(Boolean).map(String), weight: games.get(p) || 0, meta: null });
   }
   D.tournaments.forEach((t, i) => {
     t.teams.forEach((team, k) => {
@@ -762,15 +762,26 @@ function initSearch() {
   const LIMIT = { Players: 6, Teams: 5, Tournaments: 4 };
   // 0 exact, 1 starts with, 2 a word starts with, 3 contains
   const score = (k, v) => (k === v ? 0 : k.startsWith(v) ? 1 : (" " + k).includes(" " + v) ? 2 : k.includes(v) ? 3 : 9);
+  // a Smogon ID counts in full, or from its first three digits; partial IDs rank below any name match.
+  // A pasted profile link is read as the ID in it.
+  const query = (raw) => { const m = raw.match(/members\/(?:[^/\s]*\.)?(\d+)/i); return m ? m[1] : norm(raw); };
+  const idMatch = (it, v) => {
+    if (!it.ids || !/^\d+$/.test(v)) return { sc: 9 };
+    if (it.ids.includes(v)) return { sc: 0, id: v };
+    const id = v.length > 2 && it.ids.find((x) => x.startsWith(v));
+    return id ? { sc: 4, id } : { sc: 9 };
+  };
   let shown = [], active = -1;
   const search = (raw) => {
-    const v = norm(raw);
+    const v = query(raw);
     if (!v) return [];
     const out = [];
     for (const it of items) {
-      let best = 9, alt = null;
+      let best = 9, alt = null, id = null;
       for (const { k, alt: a } of it.keys) { const sc = score(k, v); if (sc < best) { best = sc; alt = a; } }
-      if (best < 9) out.push({ it, best, alt });
+      const byId = idMatch(it, v);
+      if (byId.sc < best) { best = byId.sc; alt = null; id = byId.id; }
+      if (best < 9) out.push({ it, best, alt, id });
     }
     const groups = ["Players", "Teams", "Tournaments"].map((g) => out.filter((x) => x.it.group === g)
       .sort((a, b) => a.best - b.best || b.it.weight - a.it.weight || byName(a.it.label, b.it.label)).slice(0, LIMIT[g]));
@@ -780,11 +791,11 @@ function initSearch() {
   const overall = new Map(D.stats.overall.map((x) => [x.p, x]));
   const playerItems = items.filter((it) => it.group === "Players" && overall.has(it.label));
   const bestPlayers = (raw, n) => {
-    const v = norm(raw);
+    const v = query(raw);
     if (!v) return [];
     const out = [];
     for (const it of playerItems) {
-      let best = 9;
+      let best = idMatch(it, v).sc;
       for (const { k } of it.keys) best = Math.min(best, score(k, v));
       if (best < 9) out.push({ it, best });
     }
@@ -827,12 +838,12 @@ function initSearch() {
     let i = 0;
     box.innerHTML = groups.length
       ? groups.map((g) => `<div role="group" aria-label="${g[0].it.group}"><p class="sg-h" aria-hidden="true">${g[0].it.group}</p>${g.map((x) => {
-          const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
+          const meta = x.it.group === "Players" ? [x.alt ? `played as ${x.alt}` : "", x.id ? `ID ${x.id}` : "", playerMeta(x.it.label)].filter(Boolean).join(" · ") : x.it.meta;
           return `<a id="sugg-${i++}" role="option" aria-selected="false" ${x.it.fill ? 'href="#" data-fill="1"' : `href="${x.it.href}"`} tabindex="-1"><b>${esc(x.it.label)}</b><span>${esc(meta)}</span></a>`;
         }).join("")}</div>`).join("") + `<p class="sg-tip" aria-hidden="true">Use ↑ ↓ to move${cmp ? "" : ". Put a comma between two players to compare them."}</p>`
       : "";
     if (cmp && cmp.msg) box.innerHTML = `<p class="sg-none"${groups.length ? ' style="border-bottom:1px solid var(--ru)"' : ""}>${esc(cmp.msg)}</p>` + box.innerHTML;
-    else if (!groups.length) box.innerHTML = `<p class="sg-none">${esc(`No matches for “${q.value.trim()}”. Try an old name, or a tournament like MPL X.`)}</p>`;
+    else if (!groups.length) box.innerHTML = `<p class="sg-none">${esc(`No matches for “${q.value.trim()}”. Try an old name, a Smogon ID, or a tournament like MPL X.`)}</p>`;
     box.hidden = false;
     // on phones the list spans the screen just under the search box
     if (window.matchMedia("(max-width: 820px)").matches) {
